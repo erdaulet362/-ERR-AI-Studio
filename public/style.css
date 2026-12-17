@@ -121,3 +121,5 @@ input[type=datetime-local]{min-width:0;appearance:none;min-height:48px}
  .hero{height:155px;background-position:74% center}h1{margin-bottom:15px;font-size:24px}h2{margin:16px 0 10px;font-size:19px}
  .card{height:131px}.tool{padding:9px 7px}.wrap{height:55px}main{padding-top:13px}
 }
+.movie{margin:24px 0;padding:13px 18px 13px 13px;display:flex;align-items:center;gap:16px;border:1px solid #413657;background:linear-gradient(115deg,#242035,#17161e);border-radius:20px}.movie img{width:76px;height:86px;object-fit:cover;object-position:50% 39%;border-radius:13px}.movie .chip{margin-left:auto}.movie a{font-size:14px}.movie h3{margin:2px 0}.line{min-height:82px}#queue{scroll-margin-top:18px}#queue video{max-height:55vh}.panel a{overflow-wrap:anywhere}
+@media(max-width:540px){.movie{gap:10px;padding:10px}.movie h3{font-size:16px}.movie small{font-size:10px}.movie img{width:55px;height:76px}.movie .chip{font-size:12px;padding:9px}.movie a{font-size:12px}}

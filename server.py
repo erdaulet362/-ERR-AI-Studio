@@ -1,72 +1,70 @@
-import hmac, os, sys, io, wave, json, base64, subprocess, threading, shutil, tempfile
+import os, sys, io, json, base64, subprocess, threading, shutil, tempfile
 from pathlib import Path
 sys.path.insert(0,'vendor')
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-import httpx as requests
 import uvicorn
+from contextlib import asynccontextmanager
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
-from free_router import Router
-router=Router()
-remote=router.enabled
-voice=None
+from free_router import router
+from security import authorized
+import jobs
+app.include_router(jobs.api)
+
 lock=threading.Lock()
-def caps():
- return dict(local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=Path('models/kk_KZ-issai-high.onnx.json').exists() and Path('models/kk_KZ-issai-high.onnx').exists(),remote=remote,video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
+def caps(refresh=False):
+ return dict(animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**router.status(refresh),video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
 @app.middleware('http')
 async def guard(req:Request,call_next):
- password=os.getenv('STUDIO_PASSWORD','')
- if password:
-  expected='Basic '+base64.b64encode(('studio:'+password).encode()).decode()
-  if not hmac.compare_digest(req.headers.get('authorization',''),expected):
-   return Response(status_code=401,headers={'WWW-Authenticate':'Basic realm="ERR Studio"'})
- try:length=int(req.headers.get('content-length','0'))
- except ValueError:return Response(status_code=400)
- if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or length<0 or length>105000000):
+ if not authorized(req.headers.get("authorization","")):
+  return Response(status_code=401,headers={'X-Studio-Version':'9.1',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
+ if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/jobs')) else 48000)):
   return Response(status_code=413)
  r=await call_next(req)
+ r.headers['X-Studio-Version']='9.1'
  r.headers['X-Frame-Options']='DENY'
  r.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
  r.headers['X-Content-Type-Options']='nosniff'
  r.headers['Referrer-Policy']='no-referrer'
  r.headers['Content-Security-Policy']="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
- if req.url.path.startswith('/api/'):r.headers['Cache-Control']='no-store'
+ if req.url.path.startswith(('/api/','/jobs')):r.headers['Cache-Control']='no-store'
  return r
 @app.get('/api/status')
-def status():return caps()
+def status(refresh:bool=False):return caps(refresh)
+@app.get('/api/router/status')
+def router_status(refresh:bool=False):
+ s=router.status(refresh)
+ return dict(configured=router.enabled,live_verified=s['remote'],reason=s['reason'],models=s['models'][0],
+             chat_fallbacks=s['fallbacks'],catalog=s['catalog'],worker=os.getenv('STUDIO_WORKER')=='1')
 @app.post('/research')
 def research(data:dict):
  from research import repos
  try:return repos(str(data['query'])[:100])
  except Exception:raise HTTPException(502) from None
 class Job(BaseModel):
- mode:str='script'
+ mode:str=Field('script',pattern='^(script|hook|ideas|meta|director|translate)$')
 
  text:str=Field(min_length=1,max_length=2500)
  model:str=Field(default='',max_length=150)
- lang:str='ru'
+ lang:str=Field('ru',pattern='^(kk|ru|en)$')
+ speed:float=Field(default=1,ge=.8,le=1.2)
  speaker:int=Field(default=3,ge=0,le=5)
  voice:str=Field(default='',max_length=100)
-@app.get('/api/router/status')
-def router_status():return router.status()
-def gateway(path,**data):return router.request(path,**data)
+gateway=router.request
 @app.post('/api/{task}')
 def run(task:str,j:Job):
- global voice
  if not lock.acquire(False):raise HTTPException(429)
  try:
   if task=='speech':
    if j.model:
     r=gateway('audio/speech',model=j.model,voice=j.voice,input=j.text,response_format='mp3')
     if not r.headers.get('Content-Type','').startswith('audio/'):raise HTTPException(502)
+    if r.content.startswith(b'RIFF') and r.content[8:12]==b'WAVE':return Response(r.content,media_type='audio/wav')
+    if not (r.content.startswith(b'ID3') or r.content[:1]==b'\xff'):raise HTTPException(502,'audio_format')
     return Response(r.content,media_type='audio/mpeg')
-   from piper_tts import PiperVoice,SynthesisConfig
-   if not voice:voice=PiperVoice.load('models/kk_KZ-issai-high.onnx')
-   b=io.BytesIO()
-   with wave.open(b,'wb') as f:voice.synthesize_wav(j.text,f,SynthesisConfig(speaker_id=j.speaker))
-   return Response(b.getvalue(),media_type='audio/wav')
+   from voices import speak
+   return Response(speak(j.text,j.speaker,j.speed),media_type='audio/wav')
   if task=='script':
    system='Write only a short video script, three vivid scenes with one short line of narration each. Under 100 words. Write entirely in '+{'kk':'Kazakh (қазақ тілінде).','en':'English.'}.get(j.lang,'Russian (на русском языке).')
    if j.mode!='script':
@@ -77,12 +75,14 @@ def run(task:str,j:Job):
      'translate':'Translate the supplied text faithfully. Output only the translation.'}[j.mode]
     system=task_prompt+' In '+{'kk':'Kazakh','ru':'Russian','en':'English'}[j.lang]+' only. Be concise, under 110 words.'
    if j.model:
-    text=gateway('chat/completions',model=j.model,messages=[dict(role='system',content=system),dict(role='user',content=j.text)]) .json()['choices'][0]['message']['content']
+    reply=gateway('chat/completions',model=j.model,messages=[dict(role='system',content=system),dict(role='user',content=j.text)])
+    text=reply.json()['choices'][0]['message']['content']
    else:
     output=subprocess.run(['node','llm.mjs'],env={'PATH':os.environ['PATH'],'HOME':os.environ['HOME']},input=json.dumps(dict(system=system,prompt=j.text)),capture_output=True,text=True,check=True,timeout=145)
     text=json.loads(output.stdout.strip().splitlines()[-1])['result']
-   if not text.strip():raise HTTPException(502)
-   return {'text':text}
+   if not isinstance(text,str) or not text.strip():raise HTTPException(502)
+   return {'text':text,'model':reply.extensions['selected_model'] if j.model else 'Qwen3 1.7B'}
+  if task=='image' and not j.model:raise HTTPException(503,'no_image_model')
   if task=='image' and j.model:
    from PIL import Image
    data=gateway('images/generations',model=j.model,prompt=j.text,n=1,response_format='b64_json').json()['data'][0]
@@ -111,10 +111,10 @@ from foundation import api as foundation_api
 app.include_router(foundation_api)
 from studio_ops import api as ops_api, start as start_worker, stop as stop_worker
 app.include_router(ops_api)
-from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app):
+    jobs.start()
     start_worker()
     try:
         yield

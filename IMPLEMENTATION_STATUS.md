@@ -1,3 +1,13 @@
+# V9.1 · текущее состояние
+
+- WORKING в Codex — проверка FreeLLMAPI через локальные Qwen и Piper, выбор модели, сценарий, WAV, анимация двух героев, монтаж, MP4, SRT, VTT, обложка, очередь с паузой и отменой.
+- IMPLEMENTED — привязка списка чата к Workspace, повтор неудачного задания, возврат прерванных задач в очередь при запуске.
+- PARTIAL — проверка цен по доступным полям и разрешениям, анимация по одной постановке, движение рта по громкости, техническая проверка файла, ручная проверка прав.
+- BLOCKED — проверка секретных настроек и генерации на Render без авторизации, получение изображения без разрешённой модели, проверка на физическом iPhone.
+- PLANNED — фонетическая синхронизация, новые постановки, полноценный аудит качества, квоты, официальные API каналов, публикация после отдельного подтверждения.
+
+## Архив предыдущих проверок
+
 # Master prompt implementation checkpoint V2
 - WORKING (local tests): FreeLLMAPI mock fallback (6 tests), SQLite project metadata CRUD (create/list/update), planned task registration and cancellation (1 lifecycle test), vertical 1080p and 2160p image-composition export with AAC, H264 (one-second samples, ffprobe verified). 2160p is scaled composition, not native AI generation.
 - IMPLEMENTED: resolution selector (JS syntax checked, browser not tested); existing script, voice, research, editing, backup, subtitles modules retained. Server metadata API not connected to existing IndexedDB UI; no media persistence on server yet.

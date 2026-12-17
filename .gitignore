@@ -1,0 +1,15 @@
+.env*
+__pycache__/
+vendor/
+node_modules/
+models/
+.venv/
+*.err
+tests/output/
+data/
+!/.env.example
+vendor
+node_modules
+models
+*.sqlite*
+data

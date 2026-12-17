@@ -1,4 +1,11 @@
-# ERR AI Studio
+# ERR AI Studio · V9.1
+
+В Safari откройте студию → Настройки → Обновить модели → выберите проверенный ID → Сценарий → Создать текст. Для мультфильма нажмите «Мультфильм» → «Көлдегі жұлдыз». Готовый пример находится в /star.html. Для очереди необходимы FFmpeg с ffprobe, DejaVu Sans Bold, Piper и голос ISSAI. Внешний чат работает отдельно от локальных весов.
+
+Настройка Render описана в [PROVIDERS.md](PROVIDERS.md) и [SECURITY.md](SECURITY.md). Сохраните существующие значения STUDIO_PASSWORD, PORT и команду запуска. Шаблон .env.example не загружается автоматически. Для запуска через python3 server.py на Render требуется STUDIO_HOST=0.0.0.0 и STUDIO_PASSWORD. Маркер сборки X-Studio-Version равен 9.1 даже при ответе 401. Установка зависимостей и моделей ниже относится к локальной полной сборке.
+
+## Предыдущие инструкции и история V1–V8
+
 
 Инструкции для iPhone, ограничения, лицензии и проверки — в ROADMAP.md.
 
@@ -15,12 +22,9 @@ sh models.sh
 python3 server.py
 ```
 
-Модели загружаются отдельно, около 1,4 ГБ. Сверка SHA256 с проверенной сборкой. Сервер слушает 0.0.0.0:3000, нужен закрытый доступ. Проверка во втором терминале — python3 tests/smoke.py. Для tests/mobile.py дополнительно нужен Playwright с WebKit и библиотеками системы. Не запускать тест одновременно с экспортом.
+Модели загружаются отдельно, около 1,4 ГБ. Сверка SHA256 с проверенной сборкой. По умолчанию сервер слушает 127.0.0.1:3000, нужен закрытый доступ. Проверка во втором терминале — python3 tests/smoke.py. Для tests/mobile.py дополнительно нужен Playwright с WebKit и библиотеками системы. Не запускать тест одновременно с экспортом.
 
 FreeLLMAPI опционален. Для отдельного доверенного сервера задать только в окружении процесса FREELLMAPI_URL с окончанием /v1, FREELLMAPI_KEY и FREE_MODELS со списком бесплатных ID через запятую. Не использовать auto без проверки всей цепочки. Лаунчер облачного предпросмотра не наследует секреты оболочки. В интерфейс вводить только ID моделей и голоса. Локальным моделям ключи не нужны.
-
-## FreeLLMAPI router update
-Set the four variables in `.env.example` in the private server process (the example file is not loaded automatically). `FREE_MODELS` must contain only exact model IDs whose pricing and upstream routing you have verified. `FREE_CHAT_FALLBACKS` is an ordered subset of chat-compatible IDs. On 429/503 or connection failure the adapter tries the next approved chat model; image and speech calls do not switch models. The upstream router must also have paid fallback disabled; an allowlist alone cannot guarantee zero upstream charges. `/api/router/status` reports configuration, not live connectivity. No actual provider or credential was available for testing. Run `python tests/router_test.py` for offline mock tests (6 passed in the editing environment). No production deployment was performed.
 
 ## V2 checkpoint
 See IMPLEMENTATION_STATUS.md. New `/api/studio/projects`, `/api/studio/projects/{id}/tasks`, `/api/studio/tasks/{id}/cancel` endpoints store metadata in SQLite (`STUDIO_DB`, default `data/studio.sqlite3`). These are private local APIs, not authenticated production services. Existing browser projects remain separate. 2160p export is image composition/upscale, not native AI video. HEIF requires pillow-heif. Run `PYTHONPATH=. python tests/foundation_test.py` and `PYTHONPATH=. python tests/router_test.py`.

@@ -16,7 +16,7 @@ function header(){
 }
 const cards=()=>'<div class="cards">'+formats().map((s,x)=>btn('format:'+x,'<img src="/card'+x+'.webp" alt=""><span>'+s+'</span>'+i('arrow-up-right'),'card')).join('')+'</div>'
 function home(){
- return '<section class="hero"><h1>'+t('Что создадим','Бүгін не')+'<br><strong>'+t('сегодня?','жасаймыз?')+'</strong></h1>'+goBtn()+'</section><h2>'+t('Создать видео','Видео жасау')+'</h2>'+cards()+'<h2>'+t('AI-инструменты','AI құралдары')+'</h2><div class="tools">'+sections().map((s,x)=>btn('tool:'+x,'<b>'+i(names[x])+'</b><span>'+s+'<small>'+sub()[x]+'</small></span>'+i('chevron-right'),'tool')).join('')+'</div>'+(projects.length?'<h2>'+t('Последние проекты','Соңғы жобалар')+'</h2>'+listing(3):'')
+ return '<section class="hero"><h1>'+t('Что создадим','Бүгін не')+'<br><strong>'+t('сегодня?','жасаймыз?')+'</strong></h1>'+goBtn()+'</section><h2>'+t('Создать видео','Видео жасау')+'</h2>'+cards()+'<h2>'+t('AI-инструменты','AI құралдары')+'</h2><div class="tools">'+sections().map((s,x)=>btn('tool:'+x,'<b>'+i(names[x])+'</b><span>'+s+'<small>'+sub()[x]+'</small></span>'+i('chevron-right'),'tool')).join('')+'</div>'+entry()+(projects.length?'<h2>'+t('Последние проекты','Соңғы жобалар')+'</h2>'+listing(3):'')
 }
 function listing(n){
  return projects.slice(0,n).map(q=>'<div class="item">'+btn('open:'+q.id,'<img src="/card'+q.kind+'.webp" alt=""><span>'+esc(q.title||formats()[q.kind])+'<small>'+q.ratio+' · '+new Date(q.date).toLocaleString(en?'en-US':kk?'kk-KZ':'ru-RU')+'</small></span>','grow')+btn('remove:'+q.id,i('trash-2'),'',t('Удалить','Жою'))+'</div>').join('')||'<div class="panel empty">'+i('folder-open')+'<h3>'+t('Проектов пока нет','Әзірге жоба жоқ')+'</h3>'+goBtn()+'</div>'
@@ -24,16 +24,22 @@ function listing(n){
 function draw(){
  urls.forEach(URL.revokeObjectURL);urls=[]
  header()
- main.innerHTML=page==='home'?home():page==='projects'?'<div class="row"><h2>'+t('Мои проекты','Менің жобаларым')+'</h2>'+goBtn()+'</div><p>'+t('Сохранены в этом браузере','Осы браузерде сақталған')+'</p>'+listing()+plan()+upload('restore','.err,application/octet-stream',t('Восстановить копию','Көшірмені қалпына келтіру')):page==='settings'?settings():editor()
+ main.innerHTML=page==='film'?film():page==='home'?home():page==='projects'?'<div class="row"><h2>'+t('Мои проекты','Менің жобаларым')+'</h2>'+goBtn()+'</div><p>'+t('Сохранены в этом браузере','Осы браузерде сақталған')+'</p>'+listing()+plan()+upload('restore','.err,application/octet-stream',t('Восстановить копию','Көшірмені қалпына келтіру')):page==='settings'?settings():editor()
 }
 function modal(title,content){
  dialog.innerHTML='<div class="row"><h3>'+title+'</h3>'+btn('close',i('x'),'',t('Закрыть','Жабу'))+'</div>'+content
  dialog.showModal()
 }
 const link=b=>{const u=URL.createObjectURL(b);urls.push(u);return u}
-const model=x=>localStorage['model'+x]||''
+const model=x=>{
+ const val=localStorage['model'+x]
+ if(x===3)return val||''
+ const list=cap.models?.[x]||[]
+ if(list.includes(val))return val
+ return ''
+}
 function settings(){
- return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>FFmpeg · '+state(cap.video)+'</p><h3>FreeLLMAPI · '+state(cap.remote)+'</h3><p>'+t('Для подключения нужны адрес /v1 и единый ключ на сервере. Используйте только бесплатные модели. Пустое поле оставляет локальную модель.','Қосылу үшін серверге /v1 мекенжайы мен бірыңғай кілт қажет. Тек тегін модельдерді пайдаланыңыз. Жергілікті модель үшін өрісті бос қалдырыңыз.')+'</p>'+[...sections().slice(0,3),t('ID голоса','Дауыс ID')].map((s,x)=>'<label>'+s+' · FreeLLMAPI<input data-model="'+x+'" placeholder="'+['Qwen3 1.7B','ID','Piper','ID'][x]+'" value="'+esc(model(x))+'" '+(!cap.remote?'disabled':'')+'></label>').join('')+'<a href="https://github.com/lov0u/freellmapi/blob/main/docs/api.md" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div><p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
+ return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>FFmpeg · '+state(cap.video)+'</p>'+catalog()+'<a href="https://github.com/lov0u/freellmapi#readme" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div><p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
 }
 const state=v=>v?t('доступно','қолжетімді'):t('нет подключения','қосылмаған')
 const languages=()=>'<div class="row">'+btn('ru','Русский '+(!kk&&!en?i('check'):''),'chip')+btn('kk','Қазақша '+(kk?i('check'):''),'chip')+btn('en','English '+(en?i('check'):''),'chip')+'</div>'
@@ -46,7 +52,7 @@ function generate(n,ready){
  return ready?btn('gen:'+n,i('sparkles')+[t('Создать текст','Мәтін жасау'),t('Создать изображение','Сурет жасау'),t('Озвучить','Дыбыстау')][n],'primary'):'<p>'+t('Модель не подключена.','Модель қосылмаған.')+' '+btn('settings',t('Настройки AI','AI баптаулары'),'text')+'</p>'
 }
 function script(){
- return '<h3>'+t('Генератор сценариев','Сценарий генераторы')+'</h3>'+modes()+field(t('Идея','Идея'),'idea',p.idea,t('О чём будет ваше видео?','Видео не туралы болады?'),650)+'<div class="row">'+generate(0,cap.local||model(0)&&cap.remote)+btn('scriptLang',p.lang==='en'?'English':p.lang==='kk'?'Қазақша':'Русский','chip')+'</div><p>'+esc(model(0)||'Qwen3 1.7B')+' · '+t('Проверьте текст перед использованием','Қолданар алдында мәтінді тексеріңіз')+'</p>'+(p.draft?field(t('Вариант AI','AI нұсқасы'),'draft',p.draft)+btn('use',t('Вставить в сценарий','Сценарийге қосу'),'chip'):'')+field(sections()[0],'script',p.script,t('Напишите или вставьте текст','Мәтінді жазыңыз немесе қойыңыз'),8000)+'<div class="row">'+btn('copy',i('copy')+t('Копировать','Көшіру'),'chip')+btn('tospeech',i('mic')+sections()[2],'chip')+'</div>'+searchPanel()
+ return '<h3>'+t('Генератор сценариев','Сценарий генераторы')+'</h3>'+modes()+field(t('Идея','Идея'),'idea',p.idea,t('О чём будет ваше видео?','Видео не туралы болады?'),650)+'<div class="row">'+generate(0,cap.local||model(0)&&cap.remote)+btn('scriptLang',p.lang==='en'?'English':p.lang==='kk'?'Қазақша':'Русский','chip')+'</div><p>'+esc(model(0)||(cap.local?'Qwen3 1.7B':state(false)))+' · '+t('Проверьте текст перед использованием','Қолданар алдында мәтінді тексеріңіз')+'</p>'+(p.draft?field(t('Вариант AI','AI нұсқасы'),'draft',p.draft)+btn('use',t('Вставить в сценарий','Сценарийге қосу'),'chip'):'')+field(sections()[0],'script',p.script,t('Напишите или вставьте текст','Мәтінді жазыңыз немесе қойыңыз'),8000)+'<div class="row">'+btn('copy',i('copy')+t('Копировать','Көшіру'),'chip')+btn('tospeech',i('mic')+sections()[2],'chip')+'</div>'+searchPanel()
 }
 const upload=(name,accept,s,multi='')=>'<label class="upload">'+i('upload')+s+'<input type="file" id="'+name+'" accept="'+accept+'" '+multi+'></label>'
 function images(){
@@ -89,10 +95,14 @@ async function job(n,preview=false){
  modal(t('Обработка','Өңдеу'),'<p>'+t('Оставьте страницу открытой','Бетті жаппаңыз')+'</p><progress></progress>')
  try{
   const r=await fetch(path,{method:'POST',headers:{'x-studio':'1',...(n===3?{}:{'Content-Type':'application/json'})},body:data})
+  if(!r.ok&&n!==3){
+   const code=(await r.json().catch(()=>({}))).detail
+   if(typeof code==='string'&&/^[a-z_]{1,32}$/.test(code))throw Error('FreeLLMAPI · '+code+' · '+tr('Обновите модели в настройках','Баптауларда тізімді жаңартыңыз','Refresh models in settings'))
+  }
   if(!r.ok)throw Error(r.status===429?t('Сервер занят','Сервер бос емес'):n===3?t('Проверьте размер, формат и длительность файлов','Файл пішімін, өлшемін және ұзақтығын тексеріңіз'):t('Ошибка модели. Проверьте настройки AI.','Модель қатесі. AI баптауларын тексеріңіз.'))
-  if(n===0){const answer=(await r.json()).text;if(p.mode==='script'&&!p.script)p.script=answer;else p.draft=answer}
+  if(n===0){const response=await r.json(),answer=response.text;if(model(0)&&model(0)!==response.model)toast('FreeLLMAPI → '+response.model);if(p.mode==='script'&&!p.script)p.script=answer;else p.draft=answer}
   if(n===1)add(await r.blob())
-  if(n===2)p.audio=new File([await r.blob()],model(2)?'voice.mp3':'voice.wav',{type:r.headers.get('content-type')})
+  if(n===2)p.audio=new File([await r.blob()],r.headers.get('content-type').includes('mpeg')?'voice.mp3':'voice.wav',{type:r.headers.get('content-type')})
   if(n===3){result=await r.blob();result.preview=preview;draw();setTimeout(()=>main.querySelector('#output')?.scrollIntoView({block:'center'}),10)}
   else refresh()
  }catch(e){toast(e.message)}
@@ -126,10 +136,13 @@ document.addEventListener('click',async e=>{
  if(!el||busy)return
  let [a,k]=el.dataset.do.split(':'),n=Number(k)
  dialog.close()
+ if(['cartoon','editfilm','submitfilm','ctrl','jobs','sync','halt'].includes(a))return studioAction(el.dataset.do,el)
  if(['home','projects','settings'].includes(a)){await writeChain;return change(a)}
  if(a==='lang')return modal(t('Язык','Тіл'),languages())
  if(a==='ru'||a==='kk'||a==='en'){localStorage.lang=a;kk=a==='kk';en=a==='en';return draw()}
  if(a==='new')return modal(fresh(),cards()+'<p><a href="/watch.html">'+(en?'Watch sample':t('Смотреть пример','Үлгіні көру'))+' · MP4</a></p>')
+ if(a==='format'&&n===0)return modal(formats()[0],btn('cartoon',i('play')+'Көлдегі жұлдыз','primary')+btn('customfilm',i('image')+tr('Свои материалы','Өз файлдарым','Own media'),'chip'))
+ if(a==='customfilm')return create(0,3)
  if(a==='format')return create(n,3)
  if(a==='tool')return create(1,n)
  if(a==='open'){try{p=await loadProject(n)}catch(e){return toast(e.message)};tab=p.scenes.length?3:p.speech?2:p.prompt?1:0;result=null;return change('edit')}
@@ -160,8 +173,8 @@ document.addEventListener('click',async e=>{
  refresh()
 })
 async function init(){
- cap=await fetch('/api/status').then(r=>r.json()).catch(()=>({}))
  draw()
+ fetch('/api/status').then(r=>r.json()).then(c=>{cap=c;if(page==='settings'||(page==='edit'&&!main.contains(document.activeElement)))draw()}).catch(()=>{cap={remote:false,reason:'network'};if(page==='settings')draw();toast(state(false))})
  const req=indexedDB.open('errAI',2)
  req.onupgradeneeded=e=>{if(e.oldVersion<1)req.result.createObjectStore('projects',{keyPath:'id'});req.result.createObjectStore('assets')}
  req.onsuccess=async()=>{db=req.result;await store('getAll',undefined);if(page==='home'||page==='projects')draw()}

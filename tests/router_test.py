@@ -8,6 +8,7 @@ from free_router import Router
 class TestRouter(unittest.TestCase):
  def setUp(self):
   p=patch.dict(os.environ,{'FREELLMAPI_URL':'https://example.invalid/v1','FREELLMAPI_KEY':'test-only','FREE_MODELS':'a,b,auto','FREE_CHAT_FALLBACKS':'b,unknown'},clear=True);p.start();self.addCleanup(p.stop)
+  catalog=patch('free_router.httpx.get',return_value=httpx.Response(200,json={'data':[{'id':'a'},{'id':'b'}]}));catalog.start();self.addCleanup(catalog.stop)
  def test_fallback(self):
   with patch('free_router.httpx.post',side_effect=[httpx.Response(429),httpx.Response(200)]) as m:
    Router().request('chat/completions',model='a');self.assertEqual([c.kwargs['json']['model'] for c in m.call_args_list],['a','b'])
@@ -16,7 +17,7 @@ class TestRouter(unittest.TestCase):
    with self.assertRaises(HTTPException):Router().request('chat/completions',model='auto')
    m.assert_not_called()
  def test_no_media_fallback(self):
-  with patch('free_router.httpx.post',return_value=httpx.Response(429)) as m:
+  with patch.dict(os.environ,{'FREE_SPEECH_MODELS':'a'}),patch('free_router.httpx.post',return_value=httpx.Response(429)) as m:
    with self.assertRaises(HTTPException):Router().request('audio/speech',model='a')
    self.assertEqual(m.call_count,1)
  def test_auth_error(self):

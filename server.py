@@ -128,6 +128,10 @@ async def lifespan(app):
             print('Studio catalog check',status['reason'] or 'ok',
                   'discovered',status['discovered'],'approved_chat',len(status['models'][0]),flush=True)
         threading.Thread(target=check_catalog,daemon=True).start()
+        # One bounded verification per fresh filesystem, no paid provider calls.
+        if not Path('data/.media-checked-92').exists():
+            from render_check import verify
+            threading.Thread(target=verify,args=(app,),daemon=True).start()
     start_worker()
     try:
         yield

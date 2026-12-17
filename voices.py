@@ -5,7 +5,18 @@ from piper_tts import PiperVoice,SynthesisConfig
 lock=threading.Lock()
 @lru_cache(maxsize=1)
 def engine():
-    return PiperVoice.load('models/kk_KZ-issai-high.onnx')
+    import os
+    path='models/kk_KZ-issai-high.onnx'
+    if not os.getenv('RENDER'):return PiperVoice.load(path)
+    import json,onnxruntime as ort
+    from piper_tts.config import PiperConfig
+    options=ort.SessionOptions()
+    options.intra_op_num_threads=options.inter_op_num_threads=1
+    options.enable_cpu_mem_arena=options.enable_mem_pattern=False
+    options.graph_optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+    options.add_session_config_entry('session.disable_prepacking','1')
+    with open(path+'.json') as f:config=PiperConfig.from_dict(json.load(f))
+    return PiperVoice(config=config,session=ort.InferenceSession(path,sess_options=options,providers=['CPUExecutionProvider']))
 def speak(text,speaker=3,speed=1):
     data=io.BytesIO()
     with lock, wave.open(data,'wb') as w:

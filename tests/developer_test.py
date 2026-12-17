@@ -18,3 +18,7 @@ class AgentTests(unittest.TestCase):
    with sqlite3.connect(d+'/backup.db') as c:
     self.assertEqual(c.execute('pragma integrity_check').fetchone()[0],'ok')
     self.assertEqual(c.execute('select count(*) from events').fetchone()[0],4)
+ def test_cloud_static_only(self):
+  with tempfile.TemporaryDirectory() as d,patch.object(dev,'store',Path(d)),patch.dict(os.environ,{'STUDIO_PASSWORD':'test','RENDER':'true'},clear=True),patch('developer_agent.isolated',side_effect=AssertionError):
+   self.assertIsNone(dev.run(dev.Review(module='timing'))['passed'])
+   self.assertEqual(dev.history()['events'][0]['state'],'static')

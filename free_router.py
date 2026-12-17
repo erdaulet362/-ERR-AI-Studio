@@ -34,6 +34,7 @@ class Router:
         self.url=normalize(cfg.get('FREELLMAPI_URL',''))
         self.key=re.sub('^Bearer +','',cfg.get('FREELLMAPI_KEY','').strip(),flags=re.I)
         self.allowed=ids(cfg.get('FREE_MODELS',''))
+        self.discover_free='FREE_MODELS' not in cfg and self.url=='https://err-freellmapi.onrender.com/v1'
         self.fallback=ids(cfg.get('FREE_CHAT_FALLBACKS',''))
         self.media=[ids(cfg.get(k,'')) for k in ('FREE_IMAGE_MODELS','FREE_SPEECH_MODELS')]
         self.models=[m for m in self.allowed if not any(m in group for group in self.media)]
@@ -60,7 +61,7 @@ class Router:
         with self.lock:
             if self.until>time.monotonic() and not refresh:
                 return self.snapshot
-            error=''; available=[]; online=False
+            error=''; available=[]; online=False; free=[]
             if not self.url: error='url'
             elif not self.key: error='key'
             else:
@@ -73,7 +74,11 @@ class Router:
                         if row.get('paid') or row.get('free') is False:continue
                         pricing=row.get('pricing') or {}
                         if not isinstance(pricing,dict) or any(str(x) not in ('0','0.0','0.00') for x in pricing.values()):continue
-                        available.extend(ids(json.dumps([row['id']])))
+                        valid=ids(json.dumps([row['id']]))
+                        available.extend(valid)
+                        if (self.discover_free and row.get('owned_by')=='openrouter'
+                            and row['id'].endswith(':free') and row.get('available') is True):
+                            free.extend(valid)
                     online=True
                 except HTTPException as e: error=e.detail
                 except (ValueError,KeyError,TypeError):error='catalog'
@@ -82,12 +87,13 @@ class Router:
             # Explicit, operator-approved media IDs require a separate live test.
             image,speech=([m for m in group if online and m in self.allowed] for group in self.media)
             chat=[m for m in allowed(self.allowed) if not any(m in group for group in self.media)]
-            if online and not self.allowed:error='allowlist'
+            if self.discover_free:chat=list(dict.fromkeys(free))
+            if online and not (self.allowed or chat):error='allowlist'
             elif online and not (available or image or speech):error='no_provider'
             elif online and not (chat or image or speech):error='no_match'
             self.snapshot=dict(remote=online,reason=error,models=[chat,image,speech],
-                 fallbacks=[m for m in self.fallback if m in chat],
-                 catalog=list(dict.fromkeys(available))[:200], discovered=len(available), configured=len(self.allowed))
+                 fallbacks=chat[:3] if self.discover_free else [m for m in self.fallback if m in chat],
+                 catalog=list(dict.fromkeys(available))[:200], discovered=len(available), configured=len(chat) if self.discover_free else len(self.allowed))
             self.until=time.monotonic()+(45 if online else 10)
             return self.snapshot
 

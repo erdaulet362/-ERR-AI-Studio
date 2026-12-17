@@ -66,7 +66,11 @@ def isolated(files):
         if 'Ran ' not in p.stdout:raise HTTPException(503,'sandbox_failed')
         return p.returncode==0,p.stdout[-1500:]
 
+def cloud_review():
+    return bool(os.getenv('RENDER') and os.getenv('STUDIO_PASSWORD') and os.getenv('STUDIO_DEVELOPER')!='0')
+
 def allowed():
+    if cloud_review():return
     if os.getenv('STUDIO_DEVELOPER')!='1' or os.getenv('RENDER'):raise HTTPException(403,'disabled')
 
 @api.get('')
@@ -74,7 +78,7 @@ def history():
     allowed()
     with closing(database()) as db:
         rows=db.execute('SELECT * FROM events ORDER BY seq DESC LIMIT 60').fetchall()
-    return dict(modules=list(pins),models=router.status()['models'][0],events=[{**dict(r),'details':json.loads(r['details'])} for r in rows])
+    return dict(static=cloud_review(),modules=list(pins),models=router.status()['models'][0],events=[{**dict(r),'details':json.loads(r['details'])} for r in rows])
 
 @api.post('')
 def run(r:Review):
@@ -95,8 +99,15 @@ def run(r:Review):
         folder.mkdir(mode=0o700)
         for name,data in files.items():(folder/name).write_bytes(data)
         log(uid,'snapshot',module=r.module,focus=r.focus,parent=r.parent,checksums=pins[r.module])
-        ok,report=isolated(files)
-        log(uid,'tests',passed=ok,report=report)
+        if cloud_review():
+            # Pinned bytes only. Never import or execute reviewed code on Render.
+            for name,data in files.items():compile(data,name,'exec',dont_inherit=True)
+            ok=None
+            report='SHA-256 + Python syntax OK. Unit tests not run on Render.'
+            log(uid,'static',report=report)
+        else:
+            ok,report=isolated(files)
+            log(uid,'tests',passed=ok,report=report)
         if not r.model:return dict(id=uid,passed=ok)
         model=r.model
         if model=='@first':

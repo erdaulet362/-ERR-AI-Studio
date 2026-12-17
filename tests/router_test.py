@@ -28,3 +28,11 @@ class TestRouter(unittest.TestCase):
  def test_disabled(self):
   with patch.dict(os.environ,{'FREELLMAPI_KEY':''}):self.assertFalse(Router().enabled)
 if __name__=='__main__':unittest.main()
+
+class Discovery(unittest.TestCase):
+ def test_free(self):
+  env={'FREELLMAPI_URL':'https://err-freellmapi.onrender.com/v1','FREELLMAPI_KEY':'test'}
+  rows=[dict(id='x/a:free',available=True,owned_by='openrouter'),dict(id='x/b:free',available=True,owned_by='custom'),dict(id='x/c',available=True,owned_by='openrouter'),dict(id='x/d:free',available=True,owned_by='openrouter',paid=True)]
+  with patch('free_router.httpx.get',return_value=httpx.Response(200,json={'data':rows})):
+   self.assertEqual(Router(env).status()['models'][0],['x/a:free'])
+   self.assertEqual(Router(dict(env,FREE_MODELS='')).status()['models'][0],[])

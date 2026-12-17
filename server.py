@@ -12,20 +12,20 @@ from security import authorized
 from roles import ROLES
 import jobs
 app.include_router(jobs.api)
-from developer_agent import api as developer_api
+from developer_agent import api as developer_api, cloud_review
 app.include_router(developer_api)
 
 lock=threading.Lock()
 def caps(refresh=False):
- return dict(roles=list(ROLES),developer=os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER'),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**router.status(refresh),video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
+ return dict(roles=list(ROLES),developer=cloud_review() or (os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER')),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**router.status(refresh),video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
 @app.middleware('http')
 async def guard(req:Request,call_next):
  if not authorized(req.headers.get("authorization","")):
-  return Response(status_code=401,headers={'X-Studio-Version':'9.2',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
+  return Response(status_code=401,headers={'X-Studio-Version':'9.2.1',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
  if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/jobs','/developer')) else 48000)):
   return Response(status_code=413)
  r=await call_next(req)
- r.headers['X-Studio-Version']='9.2'
+ r.headers['X-Studio-Version']='9.2.1'
  r.headers['X-Frame-Options']='DENY'
  r.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
  r.headers['X-Content-Type-Options']='nosniff'

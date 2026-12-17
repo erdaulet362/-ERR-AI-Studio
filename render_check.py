@@ -29,13 +29,14 @@ def ensure_voice(directory=Path('models')):
 async def check(app):
     password=os.getenv('STUDIO_PASSWORD')
     if not password:return
-    result={'version':'9.2','ffmpeg':bool(shutil.which('ffmpeg')),'ffprobe':bool(shutil.which('ffprobe'))}
+    result={'version':'9.2.1','ffmpeg':bool(shutil.which('ffmpeg')),'ffprobe':bool(shutil.which('ffprobe'))}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://localhost',
                                  headers={'x-studio':'1'},auth=('studio',password)) as c:
         try:
             clip=await c.get('/ERR-Star-2.mp4',headers={'Range':'bytes=0-63'})
             result['clip']=clip.status_code==206 and b'ftyp' in clip.content[:20]
-            result['developer']=(await c.get('/developer')).status_code
+            review=await c.post('/developer',json={'module':'timing'})
+            result['static_review']=review.status_code==200 and review.json()['passed'] is None
             files={'scene':('frame.jpg',Path('public/ERR-Star-2.jpg').read_bytes())}
             try:
                 await asyncio.to_thread(ensure_voice)

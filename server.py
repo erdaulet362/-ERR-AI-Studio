@@ -21,11 +21,11 @@ def caps(refresh=False):
 @app.middleware('http')
 async def guard(req:Request,call_next):
  if not authorized(req.headers.get("authorization","")):
-  return Response(status_code=401,headers={'X-Studio-Version':'9.2-local',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
+  return Response(status_code=401,headers={'X-Studio-Version':'9.2',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
  if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/jobs','/developer')) else 48000)):
   return Response(status_code=413)
  r=await call_next(req)
- r.headers['X-Studio-Version']='9.2-local'
+ r.headers['X-Studio-Version']='9.2'
  r.headers['X-Frame-Options']='DENY'
  r.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
  r.headers['X-Content-Type-Options']='nosniff'
@@ -121,6 +121,13 @@ app.include_router(ops_api)
 @asynccontextmanager
 async def lifespan(app):
     jobs.start()
+    if os.getenv('RENDER'):
+        def check_catalog():
+            # No inference or provider content in deployment logs.
+            status=router.status()
+            print('Studio catalog check',status['reason'] or 'ok',
+                  'discovered',status['discovered'],'approved_chat',len(status['models'][0]),flush=True)
+        threading.Thread(target=check_catalog,daemon=True).start()
     start_worker()
     try:
         yield

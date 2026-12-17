@@ -24,7 +24,7 @@ function listing(n){
 function draw(){
  urls.forEach(URL.revokeObjectURL);urls=[]
  header()
- main.innerHTML=page==='film'?film():page==='home'?home():page==='projects'?'<div class="row"><h2>'+t('Мои проекты','Менің жобаларым')+'</h2>'+goBtn()+'</div><p>'+t('Сохранены в этом браузере','Осы браузерде сақталған')+'</p>'+listing()+plan()+upload('restore','.err,application/octet-stream',t('Восстановить копию','Көшірмені қалпына келтіру')):page==='settings'?settings():editor()
+ main.innerHTML=page==='film'?film():page==='home'?home():page==='projects'?'<div class="row"><h2>'+t('Мои проекты','Менің жобаларым')+'</h2>'+goBtn()+'</div><p>'+t('Сохранены в этом браузере','Осы браузерде сақталған')+'</p>'+listing()+plan()+insights()+upload('restore','.err,application/octet-stream',t('Восстановить копию','Көшірмені қалпына келтіру')):page==='settings'?settings():editor()
 }
 function modal(title,content){
  dialog.innerHTML='<div class="row"><h3>'+title+'</h3>'+btn('close',i('x'),'',t('Закрыть','Жабу'))+'</div>'+content

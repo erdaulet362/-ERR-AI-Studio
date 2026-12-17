@@ -1,0 +1,10 @@
+const {measureShorts,overlap}=require('../public/insights.js')
+const assert=require('node:assert/strict')
+const views=[...Array(17).fill(10),30,50,100].join(' ')
+assert.deepEqual(measureShorts({views,retention:'0:120 2:91 5:89'}),{median:10,hits:[{i:18,x:3},{i:19,x:5},{i:20,x:10}],drop:{start:0,end:2,delta:29}})
+assert.equal(measureShorts({views:Array(20).fill(0).join(','),retention:''}).hits.length,0)
+assert.throws(()=>measureShorts({views,retention:'1:95 0:100'}))
+assert.throws(()=>measureShorts({views:'2',retention:''}))
+const line='Біздің көл аспанның айнасы болып шықты ғой'
+assert.equal(overlap(line,line+'!'),1)
+assert.equal(overlap(line,'hello'),null)

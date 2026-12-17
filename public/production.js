@@ -80,6 +80,10 @@ function soundOptions(){
 function checks(){
  if(!p.scenes.length)return ''
  const messages=[]
+ if(p.script&&projects.some(q=>q.id!==p.id&&q.script&&overlap(p.script,q.script)>=.6))
+  messages.push(tr('Похожие фразы в другом проекте. Проверьте текст.','Басқа жобада ұқсас сөйлемдер бар. Мәтінді тексеріңіз.','Similar phrases in another project. Review the script.'))
+ if(new Set(p.scenes.map(s=>s.file)).size<p.scenes.length)
+  messages.push(tr('Один файл использован несколько раз','Файл бірнеше рет қолданылған','A file is reused'))
  const secs=p.scenes.reduce((a,s)=>a+Number(s.sec),0)
  const bytes=[...p.scenes.map(s=>s.file),p.music,p.audio].reduce((a,f)=>a+(f?.size||0),0)
  if(p.scenes.some(s=>s.sec<1||s.sec>120||!Number.isInteger(s.sec))||secs>300||bytes>95000000)

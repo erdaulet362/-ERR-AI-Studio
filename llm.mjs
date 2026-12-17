@@ -1,0 +1,10 @@
+import {getLlama, LlamaChatSession, ChatMLChatWrapper} from "node-llama-cpp";
+import {readFileSync} from "node:fs";
+const {prompt,system} = JSON.parse(readFileSync(0,'utf8'));
+const llama=await getLlama({gpu:false,build:'never',logLevel:'error'});
+const model=await llama.loadModel({modelPath:'models/qwen.gguf'});
+const context=await model.createContext({contextSize:2048,threads:2});
+const session=new LlamaChatSession({contextSequence:context.getSequence(),chatWrapper:new ChatMLChatWrapper(),systemPrompt:system});
+const result=await session.prompt(prompt+' /no_think',{maxTokens:430,temperature:.67,repeatPenalty:{penalty:1.12,lastTokens:100}});
+console.log(JSON.stringify({result:result.replace(/<think>[\s\S]*?<\/think>/g,'').trim()}));
+await llama.dispose();

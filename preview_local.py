@@ -23,7 +23,9 @@ try:
                 if key.exists() and key.stat().st_size:break
                 time.sleep(.1)
             if key.exists() and all(p.poll() is None for p in children):
-                os.environ.update(STUDIO_PREVIEW='local',FREELLMAPI_URL='http://127.0.0.1:3311/v1',FREELLMAPI_KEY=key.read_text(),FREE_MODELS='err-qwen,err-piper',FREE_SPEECH_MODELS='err-piper')
+                os.environ.update(STUDIO_DEVELOPER='1',STUDIO_PREVIEW='local',FREELLMAPI_URL='http://127.0.0.1:3311/v1',FREELLMAPI_KEY=key.read_text(),FREE_MODELS='err-qwen,err-piper',FREE_SPEECH_MODELS='err-piper')
+        align=Path('../scratch/aligned')
+        if align.is_dir():sys.path.append(str(align.resolve()))
         import server
         server.uvicorn.run(server.app,host='0.0.0.0',port=3000,access_log=False)
 finally:close()

@@ -58,7 +58,7 @@ def background():
         ball(d,x+30,y,14,40,'#985387')
     return pic
 
-def actor(im,who,x,y,scale,bob,gaze,blink,openmouth,wave):
+def actor(im,who,x,y,scale,bob,gaze,blink,openmouth,wave,pose,mood):
     d=ImageDraw.Draw(im)
     def pt(a,b):return (x+scale*a,y+scale*b)
     def o(a,b,w,h,color):ball(d,*pt(a,b),scale*w,scale*h,color)
@@ -77,6 +77,7 @@ def actor(im,who,x,y,scale,bob,gaze,blink,openmouth,wave):
     poly([(-80,-203),(-112,-59),(-69,-83),(-52,-165)],accent)
     o(0,-190,111,40,accent)
     y+=bob
+    x+=gaze*wave*12
     for s in [-1,1]:
         if not who:
             o(s*76,-466,52,144,shade);o(s*76,-471,48,139,fur);o(s*76,-474,28,109,'#f4a598')
@@ -91,18 +92,23 @@ def actor(im,who,x,y,scale,bob,gaze,blink,openmouth,wave):
     o(gaze*8,-260,74,50,'#fff3d9')
     for s in [-1,1]:
         a=s*62+gaze*14
+        brow=-353-12*mood
+        d.arc([*pt(a-23,brow-9),*pt(a+23,brow+12)],190,345,fill=dark,width=5)
         o(a,-307,27,35 if not blink else 4,dark)
         if not blink:
             o(a+gaze*4,-302,21,25,'#20192e')
             o(a-6,-319,9,10,'white');o(a+9,-304,4,4,'#fff5dc')
         o(s*107,-266,23,11,'#fb9a84')
     o(gaze*16,-274,15,10,dark)
+    width=18
+    if pose is not None:width,openmouth=pose
     if openmouth>0:
-        o(gaze*16,-245,18,openmouth,dark)
+        o(gaze*16,-245,width,openmouth,dark)
         if openmouth>9:o(gaze*16,-241+openmouth*.45,10,openmouth*.37,'#f67f8b')
+    elif mood>.45:o(gaze*16,-244,13,3,dark)
     else:d.arc([*pt(gaze*16-20,-266),*pt(gaze*16+20,-241)],4,176,fill=dark,width=5)
 
-def frame(i,t,phase,energy,story):
+def frame(i,t,phase,energy,story,pose=None):
     im=background().copy();d=ImageDraw.Draw(im)
     for k in range(13):
         x=70+(k*117)%940+24*sin(t+k);y=442+150*cos(t*.7+k*5)
@@ -129,28 +135,37 @@ def frame(i,t,phase,energy,story):
         pos=270 if not a else 798
         bob=6*sin(t*3+a)-amp*11
         lift=math.sin(pi*phase)**2 if talking else 0
-        actor(im,a,pos,1030,1.04+lift*.075,bob,1 if not a else -1,(t+.45*a+.7)%3.1<.14,int(amp*21) if amp>.12 else 0,lift)
+        mood=(1 if i in (0,1,3,4,6,8) else .15)*sin(pi*phase)
+        bounce=(10+16*mood)*sin(phase*pi)**2
+        actor(im,a,pos,1030-bounce,1.04+lift*.075,bob,1 if not a else -1,
+              (t+.45*a+.7)%3.1<.115,int(amp*21) if amp>.12 else 0,lift,pose if talking else None,mood)
     if i in (2,3,4):
         h=phase if i==2 else 1-phase if i==4 else 1
         end=(380+168*h,900+360*h)
         d.line((380,889,*end),fill='#9e583c',width=16)
         d.line((385,886,*end),fill='#efb572',width=5)
         ball(d,end[0],end[1],12,12,'#ffd29b')
+    # Ease back to the master shot at each edit. Captions remain fixed.
+    z=sin(pi*phase)**2*(.10 if i in (0,3,6,8,10) else .045)
+    cx=330 if not who else 750
+    im=im.resize((W,H),Image.Resampling.BILINEAR,box=(cx*z,760*z,W-(W-cx)*z,H-(H-760)*z))
+    d=ImageDraw.Draw(im)
     if i==0:
         d.text((540,112),story['title'],anchor='mm',fill='#fff4ce',font=face(61))
-    d.rounded_rectangle((83,1446,997,1718),radius=56,fill='#11152e')
-    d.text((540,1494),story['names'][who],anchor='mm',font=face(37),fill=['#ffad99','#84efe3'][who])
+    d.rounded_rectangle((76,1395,940,1667),radius=56,fill='#11152e')
+    d.text((508,1443),story['names'][who],anchor='mm',font=face(37),fill=['#ffad99','#84efe3'][who])
+    d.rounded_rectangle((128,1637,128+int(755*phase)+1,1643),radius=3,fill=['#ffad99','#84efe3'][who])
     lines=['']
     for word in line.split():
         if d.textlength(lines[-1]+' '+word,font=face(45))>820:lines.append('')
         lines[-1]=(lines[-1]+' '+word).strip()
     size=45 if len(lines)<=3 else 37
-    d.multiline_text((540,1606),'\n'.join(lines),font=face(size),fill='white',anchor='mm',align='center',spacing=10)
+    d.multiline_text((508,1555),'\n'.join(lines),font=face(size),fill='white',anchor='mm',align='center',spacing=10)
     return im
 @lru_cache
 def face(size):return ImageFont.truetype(font,size)
 def produce(story,folder,step=lambda *args:None):
-    starts,audio=sound(story,folder,step)
+    starts,audio,poses=sound(story,folder,step)
     args=['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','24','-i','pipe:0','-i',str(folder/'audio.wav'),'-c:v','libx264','-preset','veryfast','-threads','2','-crf','19','-profile:v','baseline','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',str(folder/'render.mp4')]
     with subprocess.Popen(args,stdin=subprocess.PIPE) as proc:
         try:
@@ -158,7 +173,7 @@ def produce(story,folder,step=lambda *args:None):
                 for k in range(a,b):
                     if k%12==0 or k==a: step('frames',k,starts[-1])
                     energy=np.sqrt(np.mean(audio[k*2000:(k+1)*2000]**2))
-                    im=frame(i,k/24,(k-a)/(b-a),energy,story)
+                    im=frame(i,k/24,(k-a)/(b-a),energy,story,poses[i][k-a] if poses[i] else None)
                     if k==0:im.save(folder/'cover.jpg',quality=95)
                     proc.stdin.write(im.tobytes())
             proc.stdin.close()

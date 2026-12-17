@@ -31,3 +31,5 @@
 | [TencentARC/IP-Adapter](https://github.com/TencentARC/IP-Adapter) | 404 |
 | [openai/whisper](https://github.com/openai/whisper) | MIT |
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 |
+
+Локальная опция синхронизации использует официальный механизм include_alignments Piper. Сверены SHA256 загруженных wheels с PyPI и структура архивов. onnx 1.22.0 и ml_dtypes 0.5.4 — Apache-2.0, protobuf 6.33.6 — BSD-3-Clause. Веса ISSAI не изменены на диске. Bubblewrap уже установлен, Linux namespaces, LGPL-2.0-or-later. Проверка лицензий RU Irina и EN Lessac по карточкам rhasspy/piper-voices не дала достаточных оснований для коммерческой интеграции.

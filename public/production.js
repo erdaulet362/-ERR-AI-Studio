@@ -13,7 +13,7 @@ function production(){
  btn('backup',i('download')+t('Резервная копия','Сақтық көшірме'),'chip')+'</details>'
 }
 function modes(){
- return '<select data-key="mode">'+['script','hook','ideas','director','meta','translate'].map((a,k)=>'<option value="'+a+'" '+(a===p.mode?'selected':'')+'>'+[t('Сценарий','Сценарий'),t('Вступления','Кіріспелер'),t('Идеи','Идеялар'),t('Режиссёрский план','Режиссерлік жоспар'),t('Названия, описание, хэштеги','Атаулар, сипаттама, хэштегтер'),t('Перевод','Аударма')][k]+'</option>').join('')+'</select>'
+ return '<select data-key="mode">'+['script','hook','ideas','director','meta','translate'].map((a,k)=>'<option value="'+a+'" '+(a===p.mode?'selected':'')+'>'+[t('Сценарий','Сценарий'),t('Вступления','Кіріспелер'),t('Идеи','Идеялар'),t('Режиссёрский план','Режиссерлік жоспар'),t('Названия, описание, хэштеги','Атаулар, сипаттама, хэштегтер'),t('Перевод','Аударма')][k]+'</option>').join('')+(cap.roles||[]).map(name=>'<option '+(name===p.mode?'selected':'')+' value="'+esc(name)+'">ERR '+esc(name)+'</option>').join('')+'</select>'
 }
 function searchPanel(){
  return '<details class="panel"><summary>'+t('Поиск источников на GitHub','GitHub дереккөздерін іздеу')+'</summary><p>'+t('Поисковая фраза будет отправлена в GitHub. Не указывайте личные данные.','Сұрау GitHub-қа жіберіледі. Жеке деректерді енгізбеңіз.')+'</p><input id="query" maxlength="100" placeholder="Kazakh TTS">'+btn('search',t('Найти','Іздеу'),'chip')+'<div id="links"></div></details>'
@@ -57,7 +57,7 @@ async function restore(file){
   const raw=JSON.parse(await file.slice(8,start).text())
   const q={id:Date.now(),date:Date.now(),scenes:[]}
   if(![0,1,2].includes(raw.kind)||!['9:16','16:9'].includes(raw.ratio)||raw.scenes.length>12)throw Error()
-  for(let k of ['kind','title','idea','speech','script','speaker','lang','ratio','mode','datePlan','story','rights','prompt','effect','draft'])
+  for(let k of ['kind','title','idea','speech','script','speaker','lang','ratio','mode','datePlan','story','rights','prompt','effect','draft','fps','quality','mbps','effects','musicGain','dialogue','resolution'])
    if(['string','number'].includes(typeof raw[k]))q[k]=raw[k]
   const blobs=[]
   for(const desc of [...raw.scenes.map(s=>s.file),raw.audio,raw.music].filter(Boolean).sort((a,b)=>a.blob-b.blob)){
@@ -68,7 +68,7 @@ async function restore(file){
   if(start!==file.size)throw Error()
   for(const s of raw.scenes){
    if(!blobs[s.file.blob])throw Error()
-   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||'')})
+   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,speed:+s.speed||1,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||'')})
   }
   for(const k of ['audio','music'])if(raw[k])q[k]=blobs[raw[k].blob]
   await store('put',q);change('projects');toast(saved())

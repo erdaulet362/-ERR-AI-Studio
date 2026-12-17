@@ -1,0 +1,4 @@
+# Optional local CPU renderer only
+onnx==1.22.0
+ml_dtypes==0.5.4
+protobuf==6.33.6

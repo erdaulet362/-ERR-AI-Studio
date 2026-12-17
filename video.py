@@ -46,7 +46,16 @@ def build(form,path):
  if cfg.get('resolution','1080p') not in ('1080p','2160p'):raise ValueError('Invalid resolution')
  if not preview and cfg.get('resolution')=='2160p':w,h=2160,3840
  if cfg['ratio']=='16:9':w,h=h,w
- level='5.1' if max(w,h)>1920 else '4.0'
+ fps=int(cfg.get('fps',24))
+ crf=int(cfg.get('quality',21))
+ rate=int(cfg.get('mbps',12 if max(w,h)>1920 else 5))
+ if fps not in (24,25,30,60) or crf not in (18,21,26) or rate not in (3,5,8,12,20,35):raise ValueError()
+ if preview:fps,crf,rate=24,26,3
+ level=('5.2' if fps==60 else '5.1') if max(w,h)>1920 else ('4.2' if fps==60 else '4.0')
+ def gain(name,default):
+  v=float(cfg.get(name,default))
+  if not 0<=v<=1:raise ValueError()
+  return v
  args=['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','2']
  filters=[]; streams=[];idx=0
  def inp(options,name):
@@ -58,21 +67,23 @@ def build(form,path):
  for k,(s,file,sec) in enumerate(zip(scenes,files,seconds)):
   name=f's{k}'
   aud=False
+  speed=float(s.get('speed',1))
+  if speed not in (.5,.75,1,1.25,1.5,2):raise ValueError()
   if s.get('video'):
    write(file,name)
    metadata=json.loads(call(['ffprobe','-v','error',*allowed,'-show_streams','-show_format','-of','json',name],path))
    start=max(0,float(s.get('start',0)))
    if start>=float(metadata['format']['duration']):raise ValueError()
    aud=any(x['codec_type']=='audio' for x in metadata['streams'])
-   src=inp([*allowed,'-ss',str(start),'-t',str(sec)],name)
-   vf=f'fps=24,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},tpad=stop_mode=clone:stop_duration={sec},trim=duration={sec}'
+   src=inp([*allowed,'-ss',str(start),'-t',str(sec*speed)],name)
+   vf=f'setpts=(PTS-STARTPTS)/{speed},fps={fps},scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},tpad=stop_mode=clone:stop_duration={sec},trim=duration={sec}'
   else:
    with Image.open(file.file,formats=[x for x in ['JPEG','PNG','HEIF','WEBP','GIF','AVIF'] if x in Image.OPEN]) as im:
     frame=ImageOps.fit(ImageOps.exif_transpose(im).convert('RGB'),(w,h),centering=(max(0,min(1,float(s.get("focus",50))/100)),.5))
     frame.save(path/(name+'.png'))
    src=inp([],name+'.png')
-   z=f'1+0.13*on/{sec*24}' if s.get('zoom') else '1'
-   vf=f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={sec*24}:s={w}x{h}:fps=24"
+   z=f'1+0.13*on/{sec*fps}' if s.get('zoom') else '1'
+   vf=f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={sec*fps}:s={w}x{h}:fps={fps}"
   filters.append(f'[{src}:v]{vf},setsar=1,setpts=PTS-STARTPTS,format=yuv420p[m{k}]')
   caption=s.get('caption','').strip()[:120]
   if caption:
@@ -81,26 +92,29 @@ def build(form,path):
    ci=inp([],sub)
    filters.append(f'[m{k}][{ci}:v]overlay=0:0[v{k}]')
   else:filters.append(f'[m{k}]null[v{k}]')
-  af=f'[{src}:a]aresample=48000,apad' if aud else f"[{inp(['-f','lavfi','-t',str(sec)],'anullsrc=r=48000:cl=stereo')}:a]anull" 
+  af=f'[{src}:a]aresample=48000,atempo={speed},apad' if aud else f"[{inp(['-f','lavfi','-t',str(sec)],'anullsrc=r=48000:cl=stereo')}:a]anull"
   filters.append(f'{af},aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration={sec},asetpts=PTS-STARTPTS[a{k}]')
   streams.append(f'[v{k}][a{k}]')
  filters.append(''.join(streams)+f'concat=n={len(scenes)}:v=1:a=1[video][original]')
  mix=['[original]']
- for track,gain in [('audio',1),('music',.18)]:
+ for track,volume in [('audio',gain('dialogue',1)),('music',gain('musicGain',.18))]:
   if track not in form:continue
   write(form[track],track)
   si=inp([*allowed,'-t',str(total)],track)
   if track=='audio':
    filters.append('[original]anullsink');mix.clear()
-  filters.append(f'[{si}:a]aresample=48000,volume={gain},apad,atrim=duration={total},asetpts=PTS-STARTPTS[{track}]')
+  filters.append(f'[{si}:a]aresample=48000,volume={volume},apad,atrim=duration={total},asetpts=PTS-STARTPTS[{track}]')
   mix.append(f'[{track}]')
+ if 'music' in form and 'audio' in form:
+  filters.extend(['[audio]asplit=2[speech][key]','[music][key]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350[duck]'])
+  mix=['[speech]','[duck]']
  if cfg.get('effect') in ('ding','pop'):
   with wave.open(str(path/'fx.wav'),'wb') as out:
    out.setparams((1,2,48000,0,'NONE',''))
    for sec in seconds:
-    samples=(sfx.pop if cfg['effect']=='pop' else sfx.ding)(.14)[:sec*48000]
+    samples=(sfx.pop if cfg['effect']=='pop' else sfx.ding)(.14*gain("effects",1))[:sec*48000]
     out.writeframes((samples*32767).astype('<i2').tobytes()+bytes((sec*48000-len(samples))*2))
   mix.append(f"[{inp([], 'fx.wav')}:a]")
  filters.append(''.join(mix)+f'amix=inputs={len(mix)}:normalize=0,alimiter=limit=0.94:level=0:latency=1[sound]')
- call([*args,'-filter_complex',';'.join(filters),'-map','[video]','-map','[sound]','-t',str(total),'-c:v','libx264','-profile:v','baseline','-level:v',level,'-threads','2','-preset','veryfast','-crf','21','-maxrate','5M','-bufsize','10M','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-ac','2','-movflags','+faststart','out.mp4'],path)
+ call([*args,'-filter_complex',';'.join(filters),'-map','[video]','-map','[sound]','-t',str(total),'-c:v','libx264','-profile:v','baseline','-level:v',level,'-threads','2','-preset','veryfast','-crf',str(crf),'-maxrate',f'{rate}M','-bufsize',f'{2*rate}M','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-ac','2','-movflags','+faststart','out.mp4'],path)
  return (path/'out.mp4').read_bytes()

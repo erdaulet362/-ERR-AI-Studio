@@ -1,69 +1,55 @@
-# Master prompt — 49-section audit
+# ERR Studio · 9.2, локальная контрольная точка
 
-No claim of full completion.
+Сравнение с 9.1 (ea7fe33). Таблица относится к текущей локальной сборке и учитывает результаты предыдущей версии. Онлайн-версия остаётся на 9.1. WORKING означает проверенный результат в границах раздела, IMPLEMENTED — реализовано без сквозной проверки, PARTIAL — часть требований, BLOCKED — есть конкретное препятствие, PLANNED — работа не начата. Строгая доля равна числу WORKING, делённому на 49. Разделы о процессе тоже учитываются. Это не оценка трудозатрат или качества фильма.
 
-| # | Section | Status | Evidence / gap |
+| № | Раздел | Статус | Доказательство и пробел |
 |---|---|---|---|
-| 1 | Role | PARTIAL | Architecture scope defined |
-| 2 | Goal | PARTIAL | Goal defined; production incomplete |
-| 3 | User settings | PARTIAL | Existing language UI; mobile verification pending |
-| 4 | Existing project | WORKING (limited scope) | V2 copied, existing files retained |
-| 5 | Modes | PARTIAL | Manual only; automated modes incomplete |
-| 6 | Agents | PARTIAL | Text task types only, no agent orchestration |
-| 7 | Router | PARTIAL | Mock fallback tests; live provider missing |
-| 8 | Research | PARTIAL | Existing GitHub search; broader research missing |
-| 9 | Viral intelligence | PARTIAL | Hook task; analytics missing |
-| 10 | Script | PARTIAL | Queued script task; mock provider only |
-| 11 | Characters | PARTIAL | Character records and text task; image consistency missing |
-| 12 | World memory | PARTIAL | World records and text task |
-| 13 | Director | PARTIAL | Storyboard text task |
-| 14 | Video generation | PARTIAL | Existing FFmpeg composition; AI video missing |
-| 15 | Motion | PARTIAL | Motion records; effect library missing |
-| 16 | Compositing | PARTIAL | Existing composition; chroma key missing |
-| 17 | Voice | PARTIAL | Existing TTS code; weights/provider missing |
-| 18 | Lip sync | BLOCKED/DEFERRED | No lip sync provider |
-| 19 | Audio | PARTIAL | Existing SFX and audio mixing |
-| 20 | Sync | PARTIAL | Manual timing; automatic sync missing |
-| 21 | Editor | PARTIAL | Existing editor; advanced tools incomplete |
-| 22 | Subtitles | PARTIAL | Existing subtitles; advanced alignment missing |
-| 23 | Localization | PARTIAL | Translation task; live provider missing |
-| 24 | Clipper | BLOCKED/DEFERRED | No automatic clip detection |
-| 25 | Enhance | BLOCKED/DEFERRED | Existing scaled export; AI upscale missing |
-| 26 | Export | PARTIAL | V2 technical export tests; no new render |
-| 27 | QA | PARTIAL | Script review task; media QA missing |
-| 28 | Originality | PARTIAL | Rights records; automated checks missing |
-| 29 | Planner | PARTIAL | Calendar records; scheduling missing |
-| 30 | Channels | BLOCKED/DEFERRED | Channel records; OAuth missing |
-| 31 | Publisher | BLOCKED/DEFERRED | Manual metadata only; no publication |
-| 32 | Analytics | PARTIAL | Analytics records; live metrics missing |
-| 33 | Monetization | BLOCKED/DEFERRED | No official live tracker |
-| 34 | Assistant | PARTIAL | Assistant records; no command agent |
-| 35 | Automation | PARTIAL | Single optional text worker; no scheduler |
-| 36 | Cloud | BLOCKED/DEFERRED | No persistent deployment or GPU |
-| 37 | Cost | PARTIAL | Allowlist only; actual cost accounting missing |
-| 38 | Code intelligence | PARTIAL | Manual code review; no Graphify |
-| 39 | External projects | BLOCKED/DEFERRED | Not installed or audited |
-| 40 | Security | PARTIAL | Loopback default; authentication missing |
-| 41 | Storage | PARTIAL | SQLite records and JSON metadata backup; media storage missing |
-| 42 | Mobile UI | PARTIAL | Workspace added; browser test pending |
-| 43 | Pipeline | PARTIAL | Text queue only; full pipeline missing |
-| 44 | Phases | PARTIAL | Roadmap retained |
-| 45 | First test | BLOCKED/DEFERRED | Deferred at user request; no video |
-| 46 | Testing | WORKING (limited scope) | 8 unit tests passed; browser/live tests pending |
-| 47 | Documentation | PARTIAL | README and status updated; remaining docs pending |
-| 48 | Rules | PARTIAL | No external publication or paid calls; security incomplete |
-| 49 | Start | PARTIAL | V3 source archive created; deployment missing |
-## V4 incremental evidence
-Sections 5, 29, 43: persistent ten-stage plan and mode selection; no automatic execution. Section 32: manually entered views compared with median, not live analytics. Section 40: optional HTTP Basic authentication; HTTPS reverse proxy required, not production security audit. Section 46: 11 unit tests passed; no browser or live provider test. All other V3 gaps remain. Section 45 intentionally deferred by user.
-
-## V5
-Local chroma key (simple green threshold), non-AI Lanczos resize, media workspace and three motion parameter presets (not rendered). No new video. Live providers, lip sync, AI upscale and AI video remain blocked. 13 unit tests passed; browser untested.
-
-## V6 incremental evidence
-Sections 22, 27–29, 40, 42: SRT export with validated manual timestamps, persistent user-declared rights and QA checklist, dated calendar entries and due listing, additional response headers, workspace controls. No automatic alignment, originality detection, scheduled execution, publication, or browser verification. 15 unit tests passed. All external provider blockers remain. No new video generated.
-
-## V7 update
-Opt-in one-time or recurring text-job schedules, atomic dispatch, cancellation of future runs, approved model validation and queue cap. Requires configured FreeLLMAPI and STUDIO_WORKER=1 on a running server. Missed recurring runs are skipped rather than replayed. No automatic publishing. Live provider, browser and deployment remain unverified.
-
-## V8
-Transcript-based clip suggestions via POST /api/clipper/suggest (segments with start, end in seconds and text; target 10–60 seconds). Deterministic duration and word-density heuristic, not AI virality prediction. No transcription, cutting, rendering or UI integration added. 18 unit tests passed; live providers and browser remain unverified.
+|1|Роль и процесс|WORKING|Проверены код, сборка, API, рендер, создан checkpoint|
+|2|Цель|PARTIAL|Собственный ролик готов, цикл до аналитики отсутствует|
+|3|Устройство и языки|PARTIAL|WebKit 390 px, три языка основной оболочки. Физический Safari и полная локализация не проверены|
+|4|Сохранение|WORKING|База ea7fe33 отмечена тегом before-quality-91, исходный фильм и проекты сохранены|
+|5|Режимы|PARTIAL|Ручной монтаж и планирование. Нет полной автоматизации|
+|6|Агенты|PARTIAL|15 текстовых ролей, отдельный Developer. Нет координации всех этапов|
+|7|Маршрутизация|PARTIAL|Локальный шлюз, разрешённые ID, резерв на тестовом транспорте. Нет проверки тарифов и генерации в Render|
+|8|Исследования|PARTIAL|Поиск GitHub через браузер. Нет исследования видеоплатформ|
+|9|Вирусность|PARTIAL|Вступления, ручная медиана. Нет комплексного анализа удержания|
+|10|Сценарии|PARTIAL|Реальный Qwen, короткие сцены. Нет фактчекинга|
+|11|Персонажи|PARTIAL|Два стабильных рисованных героя, голоса и записи. Нет универсальной библиотеки ракурсов|
+|12|Память мира|PARTIAL|Заметки и данные Workspace, без проверки канона|
+|13|Режиссура|PARTIAL|Текстовая раскадровка, заданная постановка|
+|14|Видео|PARTIAL|Кодовая анимация, монтаж, без нейровидеомодели|
+|15|Движение|PARTIAL|Камера, отражения, жесты, мимика. Нет редактора кривых|
+|16|Композиция|PARTIAL|Хромакей изображений, нет обработки альфа-видео|
+|17|Голос|PARTIAL|Piper KK и прослушивание. Нет подтверждённого естественного дубляжа RU/EN|
+|18|Синхронизация губ|PARTIAL|Метки фонем Piper преобразуются в формы рта. Нет распознавания внешней речи|
+|19|Звук|PARTIAL|Оригинальная партитура, эффекты, приглушение. Нет библиотеки по жанрам|
+|20|Синхронизация|PARTIAL|Речь до анимации. Нет независимого сравнения ASR со сценарием|
+|21|Редактор|PARTIAL|Сцены, старт, деление пополам, скорость, микшер. Нет свободной многодорожечной шкалы|
+|22|Субтитры|PARTIAL|Вшитые и SRT/VTT мультфильма, без пословного выравнивания|
+|23|Локализация|PARTIAL|Текстовый перевод требует проверки, нет автодубляжа|
+|24|Нарезка|PARTIAL|Эвристика сегментов расшифровки, ручной монтаж|
+|25|Улучшение|PARTIAL|Обычное масштабирование Lanczos, нет AI-восстановления|
+|26|Экспорт|PARTIAL|Четыре разрешения и четыре FPS проверены в четырёх сочетаниях. 4K масштабированное. Нет физического iPhone|
+|27|Контроль качества|PARTIAL|FFprobe, длительность, звук и декодирование. Нет автоматической оценки сюжета|
+|28|Оригинальность|PARTIAL|Ручной учёт прав, нет сопоставления с каталогом|
+|29|План|PARTIAL|Даты и расписания, нет полноценного календаря Asia/Almaty|
+|30|Каналы|BLOCKED|Нет официальной авторизации каналов|
+|31|Публикация|BLOCKED|Только метаданные. Нет OAuth и разрешения на ролик|
+|32|Аналитика|PARTIAL|Ручные метрики, нет API каналов|
+|33|Монетизация|PLANNED|Нет обновляемого регионального трекера|
+|34|Помощник|PARTIAL|Текстовые задания, без голосовых команд|
+|35|Автоматизация|PARTIAL|Очереди, остановка, планировщик. Нет гарантированной фоновой службы|
+|36|Облако|PARTIAL|Два сервиса, Studio 9.1. Постоянный диск и GPU не подтверждены|
+|37|Стоимость|PARTIAL|Разрешённые ID и лимит обращений агента. Нет финансовой сверки|
+|38|Код|PARTIAL|Developer Agent проверяет два модуля. Нет полного графа кода|
+|39|Внешние проекты|PARTIAL|SOURCES.md. Не все лицензии подтверждены|
+|40|Защита|PARTIAL|Basic, разрешения, изоляция тестов, журнал. Нет полного аудита хоста|
+|41|Хранилище|PARTIAL|SQLite, IndexedDB, резерв журнала. Нет внешней зашифрованной копии|
+|42|Мобильный интерфейс|PARTIAL|Мобильный WebKit, неполный перевод дополнительных экранов|
+|43|Конвейер|PARTIAL|Реплики → звук → анимация → MP4. Остальные этапы требуют участия|
+|44|Этапы|PARTIAL|База и производство работают частично, следующие фазы открыты|
+|45|Первый мультфильм|PARTIAL|36,96 с, 2 героя, 11 реплик. Естественность требует оценки носителем языка|
+|46|Тесты|PARTIAL|Локальная матрица и браузер. Нет авторизованной проверки Render|
+|47|Документация|PARTIAL|Файлы созданы. Не все тарифы, лицензии и требования подтверждены|
+|48|Правила|WORKING|В этом обновлении нет платных вызовов, публикаций или изменений удалённых сервисов|
+|49|Поставка|PARTIAL|Локальный результат и превью. Публикация обновления ожидает разрешения|

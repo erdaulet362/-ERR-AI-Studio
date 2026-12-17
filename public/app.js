@@ -35,6 +35,7 @@ const model=x=>{
  const val=localStorage['model'+x]
  if(x===3)return val||''
  const list=cap.models?.[x]||[]
+ if(x===0&&val==='@first')return list[0]||''
  if(list.includes(val))return val
  return ''
 }
@@ -63,7 +64,7 @@ function speech(){
 }
 function montage(){
  const duration=p.scenes.reduce((a,s)=>a+Number(s.sec),0)
- return '<div class="row"><h3>'+t('Раскадровка','Кадрлар')+'</h3>'+btn('ratio',p.ratio+' '+i('chevron-down'),'chip')+'</div><p>'+formats()[p.kind]+' · '+(p.resolution||'1080p')+' · '+duration+' '+t('сек.','сек.')+'</p>'+p.scenes.map((s,x)=>'<div class="scene"><div class="row"><b>#'+(x+1)+'</b>'+btn('up:'+x,i('arrow-up'))+btn('down:'+x,i('arrow-down'))+btn('del:'+x,i('trash-2'))+'</div>'+(s.video?'<video controls playsinline src="'+link(s.file)+'"></video>':'<img class="preview" src="'+link(s.file)+'">')+'<div class="row"><label>'+t('Секунд','Секунд')+'<input data-sc="'+x+'" data-prop="sec" type="number" min="1" max="120" value="'+s.sec+'"></label>'+(s.video?'<label>'+t('Начало, с','Басы, с')+'<input data-sc="'+x+'" data-prop="start" type="number" min="0" value="'+s.start+'"></label>':btn('zoom:'+x,(s.zoom?'✓ ':'')+t('Приближение','Жақындату'),'chip'))+'</div>'+(s.video?'':'<label>'+t('Центр кадра','Кадр ортасы')+'<input type="range" min="0" max="100" data-sc="'+x+'" data-prop="focus" value="'+Number(s.focus??50)+'"></label>')+'<label>'+t('Субтитры','Субтитр')+'<input data-sc="'+x+'" data-prop="caption" maxlength="120" value="'+esc(s.caption)+'"></label></div>').join('')+upload('media','image/*,video/*',t('Добавить фото и видео','Фото және видео қосу'),'multiple')+'<p>'+t('До 12 сцен, 5 минут и 95 МБ. Кадр обрезается по центру.','12 кадрға, 5 минутқа және 95 МБ-қа дейін. Кадр ортасынан қиылады.')+'</p>'+btn('tab:2',i('mic')+sections()[2],'chip')+(p.audio?'<audio controls src="'+link(p.audio)+'"></audio>'+btn('mute',t('Убрать озвучку','Дауысты алып тастау'),'chip'):'')+upload('music','audio/*',t('Музыка','Музыка'))+(p.music?btn('unmusic',esc(p.music.name)+i('x'),'chip'):'')+'<p>'+t('Озвучка заменяет звук видео и обрезается по длине монтажа.','Дыбыстау видео дыбысын алмастырады және видео ұзақтығына сай қиылады.')+'</p>'+'<label>MP4 resolution<select data-key="resolution"><option value="1080p" '+(p.resolution!=='2160p'?'selected':'')+'>1080p</option><option value="2160p" '+(p.resolution==='2160p'?'selected':'')+'>2160p (upscale)</option></select></label>'+soundOptions()+((p.speech||p.script)&&p.scenes.length?btn('captions',en?'Split text into subtitles':t('Разбить текст на субтитры','Мәтінді субтитрге бөлу'),'chip'):'')+checks()+btn('preview',i('play')+t('Просмотр','Көру'),'chip')+btn('export',i('download')+t('Экспорт MP4','MP4 экспорттау'),'primary')+(result?'<video id="output" controls playsinline src="'+link(result)+'"></video>'+(result.preview?'':dl(result,'ERR.mp4')+shareButton()):'')
+ return '<div class="row"><h3>'+t('Раскадровка','Кадрлар')+'</h3>'+btn('ratio',p.ratio+' '+i('chevron-down'),'chip')+'</div>'+editSettings()+'<p>'+formats()[p.kind]+' · '+(p.resolution||'1080p')+' · '+duration+' '+t('сек.','сек.')+'</p>'+p.scenes.map((s,x)=>'<div class="scene"><div class="row"><b>#'+(x+1)+'</b>'+btn('up:'+x,i('arrow-up'))+btn('down:'+x,i('arrow-down'))+btn('split:'+x,'½','chip','Split')+btn('del:'+x,i('trash-2'))+'</div>'+(s.video?speedControl(s,x):'')+(s.video?'<video controls playsinline src="'+link(s.file)+'"></video>':'<img class="preview" src="'+link(s.file)+'">')+'<div class="row"><label>'+t('Секунд','Секунд')+'<input data-sc="'+x+'" data-prop="sec" type="number" min="1" max="120" value="'+s.sec+'"></label>'+(s.video?'<label>'+t('Начало, с','Басы, с')+'<input data-sc="'+x+'" data-prop="start" type="number" min="0" value="'+s.start+'"></label>':btn('zoom:'+x,(s.zoom?'✓ ':'')+t('Приближение','Жақындату'),'chip'))+'</div>'+(s.video?'':'<label>'+t('Центр кадра','Кадр ортасы')+'<input type="range" min="0" max="100" data-sc="'+x+'" data-prop="focus" value="'+Number(s.focus??50)+'"></label>')+'<label>'+t('Субтитры','Субтитр')+'<input data-sc="'+x+'" data-prop="caption" maxlength="120" value="'+esc(s.caption)+'"></label></div>').join('')+upload('media','image/*,video/*',t('Добавить фото и видео','Фото және видео қосу'),'multiple')+'<p>'+t('До 12 сцен, 5 минут и 95 МБ. Кадр обрезается по центру.','12 кадрға, 5 минутқа және 95 МБ-қа дейін. Кадр ортасынан қиылады.')+'</p>'+btn('tab:2',i('mic')+sections()[2],'chip')+(p.audio?'<audio controls src="'+link(p.audio)+'"></audio>'+btn('mute',t('Убрать озвучку','Дауысты алып тастау'),'chip'):'')+upload('music','audio/*',t('Музыка','Музыка'))+(p.music?'<audio controls preload="none" src="'+link(p.music)+'"></audio>'+btn('unmusic',esc(p.music.name)+i('x'),'chip'):'')+'<p>'+t('Озвучка заменяет звук видео и обрезается по длине монтажа.','Дыбыстау видео дыбысын алмастырады және видео ұзақтығына сай қиылады.')+'</p>'+'<label>MP4 resolution<select data-key="resolution"><option value="1080p" '+(p.resolution!=='2160p'?'selected':'')+'>1080p</option><option value="2160p" '+(p.resolution==='2160p'?'selected':'')+'>2160p (upscale)</option></select></label>'+soundOptions()+((p.speech||p.script)&&p.scenes.length?btn('captions',en?'Split text into subtitles':t('Разбить текст на субтитры','Мәтінді субтитрге бөлу'),'chip'):'')+checks()+btn('preview',i('play')+t('Просмотр','Көру'),'chip')+btn('export',i('download')+t('Экспорт MP4','MP4 экспорттау'),'primary')+(result?'<video id="output" controls playsinline src="'+link(result)+'"></video>'+(result.preview?'':dl(result,'ERR.mp4')+shareButton()):'')
 }
 const saved=()=>t('Сохранено','Сақталды')
 const error=()=>t('Не удалось сохранить. Проверьте память устройства.','Сақталмады. Құрылғы жадын тексеріңіз.')
@@ -80,14 +81,18 @@ async function job(n,preview=false){
  if(n===3){
   if(!p.scenes.length) return toast(t('Добавьте сцены','Кадр қосыңыз'))
   data=new FormData()
-  data.append('config',JSON.stringify({preview,effect:p.effect,ratio:p.ratio,resolution:p.resolution||'1080p',scenes:p.scenes.map(({file,...s})=>s)}))
+  data.append('config',JSON.stringify({preview,quality:p.quality,fps:p.fps,mbps:p.mbps||8,dialogue:p.dialogue,musicGain:p.musicGain,effects:p.effects,effect:p.effect,ratio:p.ratio,resolution:p.resolution||'1080p',scenes:p.scenes.map(({file,...s})=>s)}))
   p.scenes.forEach(s=>data.append('scene',s.file))
   for(let k of ['audio','music','fx'])if(p[k])data.append(k,p[k])
   path='/render'
  }else{
   let text=(p[['idea','prompt','speech'][n]]||'').trim()
   if(!text)return toast(missing())
-  if(n===0&&p.story&&p.mode!=='translate')text+='\n'+p.story
+  if(n===0&&p.mode!=='translate'){
+   if(p.story)text+='\n'+p.story
+   if(cap.roles?.includes(p.mode)&&p.script)text+='\n'+p.script
+   if(text.length>2500)return toast(tr('Сократите контекст до 2500 символов','Мәтінді 2500 таңбаға дейін қысқартыңыз','Shorten to 2500 characters'))
+  }
   data=JSON.stringify({text,mode:p.mode,model:model(n),voice:model(3),lang:p.lang,speaker:p.speaker})
   path='/api/'+['script','image','speech'][n]
  }
@@ -119,6 +124,7 @@ document.addEventListener('input',e=>{
  else if(d.sc!=null)p.scenes[d.sc][d.prop]=d.prop==='caption'?el.value:Number(el.value)
  else return
  result=null;$('#output')?.parentNode.querySelectorAll('#output,#output+a,[data-do=share]').forEach(v=>v.remove());save()
+ if($('#estimate'))$('#estimate').textContent=estimate()
  if($('#quality'))$('#quality').outerHTML=checks()
 })
 document.addEventListener('change',e=>{
@@ -136,7 +142,7 @@ document.addEventListener('click',async e=>{
  if(!el||busy)return
  let [a,k]=el.dataset.do.split(':'),n=Number(k)
  dialog.close()
- if(['cartoon','editfilm','submitfilm','ctrl','jobs','sync','halt'].includes(a))return studioAction(el.dataset.do,el)
+ if(['listen','cartoon','editfilm','submitfilm','ctrl','jobs','sync','halt'].includes(a))return studioAction(el.dataset.do,el)
  if(['home','projects','settings'].includes(a)){await writeChain;return change(a)}
  if(a==='lang')return modal(t('Язык','Тіл'),languages())
  if(a==='ru'||a==='kk'||a==='en'){localStorage.lang=a;kk=a==='kk';en=a==='en';return draw()}
@@ -164,6 +170,12 @@ document.addEventListener('click',async e=>{
  if(a==='tospeech'){if(!p.script)return toast(missing());if(p.script.length>2000)return toast(en?'Limit 2,000 characters':t('Максимум 2000 символов','2000 таңбаға дейін'));p.speech=p.script.slice(0,2000);tab=2}
  if(a==='scriptLang')p.lang=p.lang==='kk'?'en':p.lang==='en'?'ru':'kk'
  if(a==='ratio')p.ratio=p.ratio==='16:9'?'9:16':'16:9'
+ if(a==='split'){
+  const scene=p.scenes[n],sec=Number(scene.sec)
+  if(p.scenes.length>=12||sec<2||!Number.isInteger(sec))return toast(tr('Нужно ≥ 2 с и место для сцены','Кемі 2 с және бос орын қажет','Need ≥2s and a free slot'))
+  const first=Math.floor(sec/2)
+  p.scenes.splice(n,1,{...scene,sec:first},{...scene,sec:sec-first,start:Number(scene.start||0)+first*(scene.speed||1)})
+ }
  if(a==='del')p.scenes.splice(n,1)
  if(a==='zoom')p.scenes[n].zoom=!p.scenes[n].zoom
  if(a==='up'&&n>0)p.scenes.splice(n-1,0,...p.scenes.splice(n,1))

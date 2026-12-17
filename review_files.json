@@ -1,0 +1,10 @@
+{
+  "clipper": {
+    "clipper.py": "bddb5496e4b8be98971fafd27ea40466c673921746c5ed923c2a47ab76e5e0fe",
+    "tests/clipper_test.py": "3d4f0c78dc32f3f5d87265c737ea2e5bf17478d5b185fa48e294cdba08f9909a"
+  },
+  "timing": {
+    "timing.py": "6e1e183ea30a63edfc83d65d11ddaec599549e504a49a0785714afe40ef3b9be",
+    "tests/timing_test.py": "1d63914b5d78862b096419560913600c5b78fea4142c9135cd05db4391a27b56"
+  }
+}

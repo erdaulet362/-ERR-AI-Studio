@@ -23,3 +23,11 @@ V7: 16 unit tests passed; workspace.js syntax passed. Scheduled text jobs dispat
 
 ## V8
 Transcript-based clip suggestions via POST /api/clipper/suggest (segments with start, end in seconds and text; target 10–60 seconds). Deterministic duration and word-density heuristic, not AI virality prediction. No transcription, cutting, rendering or UI integration added. 18 unit tests passed; live providers and browser remain unverified.
+
+## 9.2 local
+
+23 теста *_test.py и семь tests/test_router.py прошли. Все 15 ролей проверены на формирование запроса с тестовым транспортом. Реальная модель Developer Agent одна, локальная Qwen3 через FreeLLMAPI. Ответ на проверку clipper содержал сомнительное замечание про NaN — ручная проверка подтвердила существующий отказ для start и end. Изменения модели не применялись. Резерв между разными моделями проверен только на тестовом транспорте. В Bubblewrap реально прошли два теста каждого из двух модулей. Проверены отказ для неизвестного модуля, подмена хэша и запрет на Render.
+
+npm test, tests/mobile.py, tests/webkit.py и tests/video_quality.py выполнены. WebKit 390 px — воспроизведение, загрузка MP4, прослушивание, Developer, восстановление двух сцен. При одновременной нагрузке первый тест прослушивания не уложился в 12 с. Повтор отдельно с ожиданием до 45 с прошёл. /research HTTP 502, браузерный резерв GitHub сработал. Односекундные экспорты с видео 1,5×, голосом, музыкой и субтитром прошли FFprobe в форматах 1080×1920/60, 1920×1080/25, 2160×3840/24 и 3840×2160/30. Это вывод с масштабированием. Полное сочетание всех параметров не проверялось.
+
+ERR-Star-2.mp4 — H.264 1080×1920 24 fps, 887 кадров, 36,958 с, AAC 48 кГц, 30 673 846 байт. 11 непустых последовательностей фонем с суммой длительностей по числу отсчётов каждой записи. Полное декодирование без ошибок, пик −2,2 dB, среднее −17,6 dB, blackdetect от 0,2 с и silencedetect от 1 с на −46 dB без срабатываний. Просмотрены четыре кадра. Разборчивость, естественность и визуальная точность произношения носителем не подтверждены. Проверка производственного сайта ограничена защищённым ответом 401 версии 9.1.

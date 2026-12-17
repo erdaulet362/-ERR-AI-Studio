@@ -52,3 +52,6 @@ Local chroma key (simple green threshold), non-AI Lanczos resize, media workspac
 
 ## V7 update
 Opt-in one-time or recurring text-job schedules, atomic dispatch, cancellation of future runs, approved model validation and queue cap. Requires configured FreeLLMAPI and STUDIO_WORKER=1 on a running server. Missed recurring runs are skipped rather than replayed. No automatic publishing. Live provider, browser and deployment remain unverified.
+
+## 9.2-local
+Текущий срез в MASTER_49_STATUS.md, шаги продолжения в CHECKPOINT.md. Публикация приостановлена до подтверждения.

@@ -111,8 +111,17 @@ from foundation import api as foundation_api
 app.include_router(foundation_api)
 from studio_ops import api as ops_api, start as start_worker, stop as stop_worker
 app.include_router(ops_api)
-app.add_event_handler('startup',start_worker)
-app.add_event_handler('shutdown',stop_worker.set)
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    start_worker()
+    try:
+        yield
+    finally:
+        stop_worker.set()
+
+app.router.lifespan_context = lifespan
 from planning import api as planning_api
 app.include_router(planning_api)
 from media_tools import api as media_api

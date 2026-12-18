@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+brief=${1:?Pass one short brief}
+case "${2:-}" in
+  "") set -- ;;
+  --ab) set -- --grammar 'root ::= "A" | "B"' ;;
+  *) exit 2 ;;
+esac
+exec tools/offline tools/llama/llama-cli -m tools/llama/qwen.gguf -t 3 -c 2048 -n 96 --seed 7 --temp 0.2 --no-display-prompt -no-cnv "$@" -p "<|im_start|>system
+Draft concise English copy. Use only the supplied facts.<|im_end|>
+<|im_start|>user
+$brief<|im_end|>
+<|im_start|>assistant
+" </dev/null

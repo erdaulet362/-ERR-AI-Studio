@@ -21,7 +21,8 @@ def normalize(raw):
         url = raw.strip().rstrip('/')
         u = urlsplit(url)
         if (not u.hostname or u.username or u.password or u.query or u.fragment
-            or u.path not in ('','/v1') or not (u.scheme=='https' or
+            or (u.path not in ('','/v1') and (u.hostname,u.path) not in {('generativelanguage.googleapis.com','/v1beta/openai'),('api.groq.com','/openai/v1'),('openrouter.ai','/api/v1')})
+            or not (u.scheme=='https' or
             u.scheme=='http' and u.hostname in ('127.0.0.1','localhost','::1'))):
             return ''
         return url if u.path else url+'/v1'
@@ -42,6 +43,12 @@ class Router:
         self.client=client or httpx
         self.until=0
         self.lock=threading.Lock()
+
+    @property
+    def provider(self):
+        host=urlsplit(self.url).hostname
+        return {'generativelanguage.googleapis.com':'gemini','api.groq.com':'groq',
+                'openrouter.ai':'openrouter'}.get(host,'openai-compatible')
 
     def call(self,path,data=None):
         try:
@@ -66,7 +73,7 @@ class Router:
             elif not self.key: error='key'
             else:
                 try:
-                    rows=self.call('models?available=true').json()['data']
+                    rows=self.call('models' if self.provider in ('gemini','groq','openrouter') else 'models?available=true').json()['data']
                     if not isinstance(rows,list): raise ValueError()
                     for row in rows:
                         if not isinstance(row,dict) or not isinstance(row.get('id'),str):continue
@@ -74,7 +81,10 @@ class Router:
                         if row.get('paid') or row.get('free') is False:continue
                         pricing=row.get('pricing') or {}
                         if not isinstance(pricing,dict) or any(str(x) not in ('0','0.0','0.00') for x in pricing.values()):continue
-                        valid=ids(json.dumps([row['id']]))
+                        model_id=row['id']
+                        if self.provider == 'gemini' and model_id.startswith('models/'):
+                            model_id=model_id[len('models/'):]
+                        valid=ids(json.dumps([model_id]))
                         available.extend(valid)
                         if (self.discover_free and row.get('owned_by')=='openrouter'
                             and row['id'].endswith(':free') and row.get('available') is True):
@@ -91,7 +101,7 @@ class Router:
             if online and not (self.allowed or chat):error='allowlist'
             elif online and not (available or image or speech):error='no_provider'
             elif online and not (chat or image or speech):error='no_match'
-            self.snapshot=dict(remote=online,reason=error,models=[chat,image,speech],
+            self.snapshot=dict(remote=online,reason=error,provider=self.provider,models=[chat,image,speech],
                  fallbacks=chat[:3] if self.discover_free else [m for m in self.fallback if m in chat],
                  catalog=list(dict.fromkeys(available))[:200], discovered=len(available), configured=len(chat) if self.discover_free else len(self.allowed))
             self.until=time.monotonic()+(45 if online else 10)

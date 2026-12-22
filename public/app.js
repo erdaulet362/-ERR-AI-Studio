@@ -16,7 +16,7 @@ function header(){
 }
 const cards=()=>'<div class="cards">'+formats().map((s,x)=>btn('format:'+x,'<img src="/card'+x+'.webp" alt=""><span>'+s+'</span>'+i('arrow-up-right'),'card')).join('')+'</div>'
 function home(){
- return '<section class="hero"><h1>'+t('Что создадим','Бүгін не')+'<br><strong>'+t('сегодня?','жасаймыз?')+'</strong></h1>'+goBtn()+'</section><h2>'+t('Создать видео','Видео жасау')+'</h2>'+cards()+'<h2>'+t('AI-инструменты','AI құралдары')+'</h2><div class="tools">'+sections().map((s,x)=>btn('tool:'+x,'<b>'+i(names[x])+'</b><span>'+s+'<small>'+sub()[x]+'</small></span>'+i('chevron-right'),'tool')).join('')+'</div>'+entry()+(projects.length?'<h2>'+t('Последние проекты','Соңғы жобалар')+'</h2>'+listing(3):'')
+ return '<section class="hero"><span class="eyebrow">ERR CREATIVE ENGINE</span><h1>'+t('Что создадим','Бүгін не')+'<br><strong>'+t('сегодня?','жасаймыз?')+'</strong></h1><p class="hero-copy">AI сценарий → раскадровка → дауыс → MP4</p>'+goBtn()+'</section><h2>'+t('Создать видео','Видео жасау')+'</h2>'+cards()+'<h2>'+t('AI-инструменты','AI құралдары')+'</h2><div class="tools">'+sections().map((s,x)=>btn('tool:'+x,'<b>'+i(names[x])+'</b><span>'+s+'<small>'+sub()[x]+'</small></span>'+i('chevron-right'),'tool')).join('')+'</div>'+entry()+(projects.length?'<h2>'+t('Последние проекты','Соңғы жобалар')+'</h2>'+listing(3):'')
 }
 function listing(n){
  return projects.slice(0,n).map(q=>'<div class="item">'+btn('open:'+q.id,'<img src="/card'+q.kind+'.webp" alt=""><span>'+esc(q.title||formats()[q.kind])+'<small>'+q.ratio+' · '+new Date(q.date).toLocaleString(en?'en-US':kk?'kk-KZ':'ru-RU')+'</small></span>','grow')+btn('remove:'+q.id,i('trash-2'),'',t('Удалить','Жою'))+'</div>').join('')||'<div class="panel empty">'+i('folder-open')+'<h3>'+t('Проектов пока нет','Әзірге жоба жоқ')+'</h3>'+goBtn()+'</div>'
@@ -40,7 +40,7 @@ const model=x=>{
  return ''
 }
 function settings(){
- return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>FFmpeg · '+state(cap.video)+'</p>'+catalog()+'<a href="https://github.com/lov0u/freellmapi#readme" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div><p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
+ return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p class="provider-badge">'+esc((cap.provider||'local').toUpperCase())+' · '+state(cap.remote||cap.local)+'</p><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>FFmpeg MP4 · '+state(cap.video)+'</p>'+catalog()+'<a href="https://github.com/lov0u/freellmapi#readme" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div><p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
 }
 const state=v=>v?t('доступно','қолжетімді'):t('нет подключения','қосылмаған')
 const languages=()=>'<div class="row">'+btn('ru','Русский '+(!kk&&!en?i('check'):''),'chip')+btn('kk','Қазақша '+(kk?i('check'):''),'chip')+btn('en','English '+(en?i('check'):''),'chip')+'</div>'

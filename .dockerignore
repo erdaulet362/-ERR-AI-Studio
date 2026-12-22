@@ -1,0 +1,12 @@
+.git
+.venv
+.env*
+!.env.example
+__pycache__
+*.pyc
+data
+models
+node_modules
+tests/output
+*.err
+ERR-Star-2.mp4

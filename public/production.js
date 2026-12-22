@@ -68,8 +68,9 @@ async function restore(file){
   if(start!==file.size)throw Error()
   for(const s of raw.scenes){
    if(!blobs[s.file.blob])throw Error()
-   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,speed:+s.speed||1,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||'')})
+   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,speed:+s.speed||1,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||''),cues:Array.isArray(s.cues)?s.cues.slice(0,40):undefined,autoIndex:Number.isInteger(s.autoIndex)?s.autoIndex:undefined})
   }
+  if(Array.isArray(raw.autoPlan)&&raw.autoPlan.length<=12)q.autoPlan=raw.autoPlan.map(s=>({visual:String(s.visual||'').slice(0,950),narration:String(s.narration||'').slice(0,1000),sec:Math.min(120,Math.max(1,Number(s.sec)||5))}));
   for(const k of ['audio','music'])if(raw[k])q[k]=blobs[raw[k].blob]
   await store('put',q);change('projects');toast(saved())
  }catch{toast(t('Ошибка восстановления','Қалпына келтіру қатесі'))}
@@ -88,7 +89,7 @@ function checks(){
  const bytes=[...p.scenes.map(s=>s.file),p.music,p.audio].reduce((a,f)=>a+(f?.size||0),0)
  if(p.scenes.some(s=>s.sec<1||s.sec>120||!Number.isInteger(s.sec))||secs>300||bytes>95000000)
  messages.push(en?'Check media limits':t('Проверьте лимиты монтажа','Монтаж шектеулерін тексеріңіз'))
- if(p.scenes.some(s=>!s.caption.trim()))messages.push(en?'Some scenes have no subtitles':t('Есть сцены без субтитров','Субтитрсіз кадрлар бар'))
+ if(p.scenes.some(s=>!s.caption.trim()&&!s.cues?.length))messages.push(en?'Some scenes have no subtitles':t('Есть сцены без субтитров','Субтитрсіз кадрлар бар'))
  if(p.scenes.some(s=>s.caption.length>s.sec*19))messages.push(en?'Subtitles may be too fast':t('Субтитры могут читаться слишком быстро','Субтитр тым жылдам болуы мүмкін'))
  if(!p.rights?.trim())messages.push(en?'Licenses not recorded':t('Лицензии не указаны','Лицензиялар көрсетілмеген'))
  return '<p id="quality">'+(bytes/1e6).toFixed(1)+' MB · '+secs+' s'+(messages.length?'<br>'+messages.join('<br>'):'')+'</p>'
@@ -103,7 +104,7 @@ function autoCaptions(){
  })
  if(chunks.some(c=>c.length>120))return toast(en?'Use fewer words or more scenes':t('Сократите текст или добавьте сцены','Мәтінді қысқартыңыз немесе кадр қосыңыз'))
  if(p.scenes.some(s=>s.caption)&&!confirm(en?'Replace current subtitles?':t('Заменить субтитры?','Субтитрлер ауыстырылсын ба?')))return
- p.scenes.forEach((s,k)=>s.caption=chunks[k]);refresh()
+ p.scenes.forEach((s,k)=>{s.caption=chunks[k];delete s.cues});refresh()
 }
 async function shareClip(){
  try{await navigator.share({files:[new File([result],'ERR.mp4',{type:'video/mp4'})]})}

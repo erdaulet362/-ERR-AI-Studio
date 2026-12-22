@@ -9,7 +9,10 @@ function v11Parse(text){
   matches.forEach((m,i)=>fields[m[1].toUpperCase()]=b.slice(m.index+m[0].length,matches[i+1]?.index??b.length).trim())
   const visual=fields.VISUAL||fields.ВИЗУАЛ||fields.КӨРІНІС
   const narration=fields.NARRATION||fields.ОЗВУЧКА||fields.ДЫБЫСТАУ||fields.ДИКТОР
-  return {visual:(visual||'').slice(0,950),narration:(narration||'').slice(0,1000),sec:Math.min(120,Math.max(1,parseInt(fields.DURATION||fields.ДЛИТЕЛЬНОСТЬ||fields.ҰЗАҚТЫҒЫ)||5))}
+  const duration=fields.DURATION||fields.ДЛИТЕЛЬНОСТЬ||fields.ҰЗАҚТЫҒЫ||''
+  const sec=Number(duration.match(/^\d+(?=\s|$)/)?.[0])
+  if(!visual||!narration||visual.length>950||narration.length>1000||!Number.isInteger(sec)||sec<1||sec>120)throw Error('SCENE / DURATION / VISUAL / NARRATION')
+  return {visual,narration,sec}
  })
  if(!result.length||result.length>12||result.some(s=>!s.visual||!s.narration)||result.reduce((a,s)=>a+s.sec,0)>300)throw Error('SCENE / DURATION / VISUAL / NARRATION')
  return result
@@ -55,7 +58,7 @@ function v11Wav(chunks,secs){
 }
 function v11Cues(text,duration){
  const chunks=[];let line=''
- for(const word of text.split(/\s+/)){if((line+' '+word).trim().length>65&&line){chunks.push(line);line=''}line=(line+' '+word).trim()}
+ for(const word of text.split(/\s+/).flatMap(w=>w.match(/.{1,65}/gu)||[])){if((line+' '+word).trim().length>65&&line){chunks.push(line);line=''}line=(line+' '+word).trim()}
  if(line)chunks.push(line)
  const total=chunks.reduce((a,s)=>a+s.length,0);let start=0
  return chunks.map((text,i)=>{const end=i===chunks.length-1?duration:start+duration*text.length/total;const cue={text,start,end};start=end;return cue})
@@ -116,3 +119,4 @@ async function v11Action(a){
  }catch(e){draw();toast(e.message)}
  finally{busy=false;dialog.close()}
 }
+

@@ -3,7 +3,7 @@
 let writeChain=Promise.resolve()
 const assetIds=new WeakMap()
 function store(action='put',obj=p){
- const snapshot=action==='put'?{...obj,scenes:obj.scenes.map(s=>({...s}))}:obj
+ const snapshot=action==='put'?{...obj,pipeline:obj.pipeline?{...obj.pipeline}:undefined,scenes:obj.scenes.map(s=>({...s}))}:obj
  const job=writeChain.then(()=>commit(action,snapshot))
  writeChain=job.catch(()=>{})
  return job
@@ -22,8 +22,8 @@ async function commit(action,obj){
   holder[key]={ref:id,type:file.type,name:file.name||'media'}
  }
  if(action==='put'){
-  for(const s of obj.scenes)await pack(s,'file')
-  await pack(obj,'audio');await pack(obj,'music')
+  for(const s of obj.scenes){await pack(s,'file');await pack(s,'pipeVoice')}
+  await pack(obj,'audio');await pack(obj,'music');await pack(obj,'pipelineOutput')
  }
  return new Promise((ok,no)=>{
  const tx=db.transaction(['projects','assets'],'readwrite')
@@ -33,7 +33,7 @@ async function commit(action,obj){
  const all=s.getAll()
  all.onsuccess=()=>{
   const live=new Set()
-  for(const q of all.result)for(const a of [q.audio,q.music,...q.scenes.map(v=>v.file)])if(a?.ref)live.add(a.ref)
+  for(const q of all.result)for(const a of [q.audio,q.music,q.pipelineOutput,...q.scenes.flatMap(v=>[v.file,v.pipeVoice])])if(a?.ref)live.add(a.ref)
   const keys=assets.getAllKeys()
   keys.onsuccess=()=>{for(const id of keys.result)if(!live.has(id))assets.delete(id)}
  }
@@ -60,7 +60,8 @@ async function loadProject(id){
    holder[k]=file
   }
  }
- for(const s of q.scenes)unpack(s,'file')
- unpack(q,'audio');unpack(q,'music')
+ for(const s of q.scenes){unpack(s,'file');unpack(s,'pipeVoice')}
+ unpack(q,'audio');unpack(q,'music');unpack(q,'pipelineOutput')
  return new Promise((ok,no)=>{tx.oncomplete=()=>ok(q);tx.onabort=()=>no(Error(error()))})
 }
+

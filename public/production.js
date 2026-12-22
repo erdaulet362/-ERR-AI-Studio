@@ -57,10 +57,10 @@ async function restore(file){
   const raw=JSON.parse(await file.slice(8,start).text())
   const q={id:Date.now(),date:Date.now(),scenes:[]}
   if(![0,1,2].includes(raw.kind)||!['9:16','16:9'].includes(raw.ratio)||raw.scenes.length>12)throw Error()
-  for(let k of ['kind','title','idea','speech','script','speaker','lang','ratio','mode','datePlan','story','rights','prompt','effect','draft','fps','quality','mbps','effects','musicGain','dialogue','resolution'])
+  for(let k of ['kind','title','idea','speech','script','speaker','lang','ratio','mode','datePlan','story','rights','prompt','effect','draft','fps','quality','mbps','effects','musicGain','dialogue','resolution','v11Voice'])
    if(['string','number'].includes(typeof raw[k]))q[k]=raw[k]
   const blobs=[]
-  for(const desc of [...raw.scenes.map(s=>s.file),raw.audio,raw.music].filter(Boolean).sort((a,b)=>a.blob-b.blob)){
+  for(const desc of [...raw.scenes.flatMap(s=>[s.file,s.pipeVoice]),raw.audio,raw.music,raw.pipelineOutput].filter(Boolean).sort((a,b)=>a.blob-b.blob)){
    if(desc.blob!==blobs.length||!Number.isSafeInteger(desc.size)||desc.size<1||!(/^(audio|video|image)\/[\w.+-]+$/.test(desc.type)))throw Error()
    blobs.push(new File([file.slice(start,start+desc.size)],'restored-'+String(desc.name).replace(/[^a-zA-Z0-9._-]/g,''),{type:desc.type}))
    start+=desc.size
@@ -68,10 +68,11 @@ async function restore(file){
   if(start!==file.size)throw Error()
   for(const s of raw.scenes){
    if(!blobs[s.file.blob])throw Error()
-   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,speed:+s.speed||1,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||''),cues:Array.isArray(s.cues)?s.cues.slice(0,40):undefined,autoIndex:Number.isInteger(s.autoIndex)?s.autoIndex:undefined})
+   q.scenes.push({file:blobs[s.file.blob],video:!!s.video,zoom:!!s.zoom,start:+s.start||0,speed:+s.speed||1,sec:+s.sec||5,focus:+(s.focus??50),caption:String(s.caption||''),cues:Array.isArray(s.cues)?s.cues.slice(0,40):undefined,autoIndex:Number.isInteger(s.autoIndex)?s.autoIndex:undefined,pipeKey:typeof s.pipeKey==='string'?s.pipeKey:undefined,pipeVoice:s.pipeVoice?blobs[s.pipeVoice.blob]:undefined})
   }
   if(Array.isArray(raw.autoPlan)&&raw.autoPlan.length<=12)q.autoPlan=raw.autoPlan.map(s=>({visual:String(s.visual||'').slice(0,950),narration:String(s.narration||'').slice(0,1000),sec:Math.min(120,Math.max(1,Number(s.sec)||5))}));
-  for(const k of ['audio','music'])if(raw[k])q[k]=blobs[raw[k].blob]
+  if(raw.pipeline&&typeof raw.pipeline.key==='string')q.pipeline={id:String(raw.pipeline.id||''),key:raw.pipeline.key,stage:String(raw.pipeline.stage||''),voice:String(raw.pipeline.voice||'Kore'),nextImageAt:Number(raw.pipeline.nextImageAt)||0,error:String(raw.pipeline.error||'').slice(0,180)}
+  for(const k of ['audio','music','pipelineOutput'])if(raw[k])q[k]=blobs[raw[k].blob]
   await store('put',q);change('projects');toast(saved())
  }catch{toast(t('Ошибка восстановления','Қалпына келтіру қатесі'))}
 }
@@ -113,3 +114,4 @@ async function shareClip(){
 function shareButton(){
  return navigator.canShare?.({files:[new File([],'ERR.mp4',{type:'video/mp4'})]})?btn('share',en?'Share':t('Поделиться','Бөлісу'),'chip'):''
 }
+

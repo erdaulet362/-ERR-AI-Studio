@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel,Field,model_validator
 from typing import Literal
+from shared_core.runtime import ResourceBlocked
+from shared_core.studio_slot import studio_slot
 
 root=Path(os.environ.get('STUDIO_DATA') or 'data')
 api=APIRouter(prefix='/jobs')
@@ -55,8 +57,15 @@ def runloop():
             spec=json.loads(item['spec'])
             folder=root/uid
             folder.mkdir(exist_ok=True)
-            produce(spec,folder,step)
+            with studio_slot():produce(spec,folder,step)
             result='done'
+        except ResourceBlocked as exc:
+            if str(exc)=='heavy_job_busy_or_stale_lock':
+                with condition,db() as c:
+                    c.execute("update queue set state='queued' where id=? and state='running'",(uid,))
+                with condition:condition.wait(3)
+                continue
+            result='failed'
         except InterruptedError:result='cancelled'
         except Exception as exc:result='failed'
         with condition,db() as c:

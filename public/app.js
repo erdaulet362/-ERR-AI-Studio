@@ -47,7 +47,7 @@ const languages=()=>'<div class="row">'+btn('ru','Русский '+(!kk&&!en?i('
 const field=(label,key,v,ph='',len=2000)=>'<label>'+label+'<textarea maxlength="'+len+'" data-key="'+key+'" placeholder="'+esc(ph)+'">'+esc(v)+'</textarea></label>'
 const dl=(file,name)=>'<a class="chip" href="'+link(file)+'" download="'+esc(name)+'">'+i('download')+t('Скачать','Жүктеп алу')+'</a>'
 function editor(){
- return '<section class="narrow"><div class="row">'+btn('projects',i('arrow-left'),'',t('Проекты','Жобалар'))+'<input class="title" data-key="title" maxlength="75" value="'+esc(p.title)+'" placeholder="'+formats()[p.kind]+'">'+btn('save',i('save'),'',t('Сохранить','Сақтау'))+'</div><div class="tabs">'+sections().map((s,x)=>btn('tab:'+x,i(names[x])+s,x===tab?'active':'')).join('')+'</div><div class="panel">'+[script,images,speech,montage][tab]()+'</div>'+v11Panel()+production()+'<p>'+t('Автосохранение в этом браузере. При обработке файлы отправляются в ваше облако.','Осы браузерде автоматты түрде сақталады. Өңдеу кезінде файлдар бұлтыңызға жіберіледі.')+'</p></section>'
+ return '<section class="narrow"><div class="row">'+btn('projects',i('arrow-left'),'',t('Проекты','Жобалар'))+'<input class="title" data-key="title" maxlength="75" value="'+esc(p.title)+'" placeholder="'+formats()[p.kind]+'">'+btn('save',i('save'),'',t('Сохранить','Сақтау'))+'</div><div class="tabs">'+sections().map((s,x)=>btn('tab:'+x,i(names[x])+s,x===tab?'active':'')).join('')+'</div><div class="panel">'+[script,images,speech,montage][tab]()+'</div>'+pipePanel()+v11Panel()+production()+'<p>'+t('Автосохранение в этом браузере. При обработке файлы отправляются в ваше облако.','Осы браузерде автоматты түрде сақталады. Өңдеу кезінде файлдар бұлтыңызға жіберіледі.')+'</p></section>'
 }
 function generate(n,ready){
  return ready?btn('gen:'+n,i('sparkles')+[t('Создать текст','Мәтін жасау'),t('Создать изображение','Сурет жасау'),t('Озвучить','Дыбыстау')][n],'primary'):'<p>'+t('Модель не подключена.','Модель қосылмаған.')+' '+btn('settings',t('Настройки AI','AI баптаулары'),'text')+'</p>'
@@ -81,7 +81,7 @@ async function job(n,preview=false){
  if(n===3){
   if(!p.scenes.length) return toast(t('Добавьте сцены','Кадр қосыңыз'))
   data=new FormData()
-  data.append('config',JSON.stringify({preview,quality:p.quality,fps:p.fps,mbps:p.mbps||8,dialogue:p.dialogue,musicGain:p.musicGain,effects:p.effects,effect:p.effect,ratio:p.ratio,resolution:p.resolution||'1080p',scenes:p.scenes.map(({file,...s})=>s)}))
+  data.append('config',JSON.stringify({preview,quality:p.quality,fps:p.fps,mbps:p.mbps||8,dialogue:p.dialogue,musicGain:p.musicGain,effects:p.effects,effect:p.effect,ratio:p.ratio,resolution:p.resolution||'1080p',scenes:p.scenes.map(({file,pipeVoice,pipeKey,...s})=>s)}))
   p.scenes.forEach(s=>data.append('scene',s.file))
   for(let k of ['audio','music','fx'])if(p[k])data.append(k,p[k])
   path='/render'
@@ -114,13 +114,15 @@ async function job(n,preview=false){
  finally{busy=false;dialog.close()}
 }
 function add(file){
+ if(p.pipeline&&!p.pipelineOutput&&p.scenes.length<p.autoPlan?.length&&!file.type.startsWith('image/'))return toast('Pipeline: image required')
  if(p.scenes.length>=12)return toast(t('Максимум 12 сцен','Ең көбі 12 кадр'))
  const index=p.scenes.length,plan=p.autoPlan?.[index],video=file.type.startsWith('video')
- p.scenes.push({file,sec:plan?.sec||5,start:0,caption:'',video,zoom:!video&&(!!plan||p.kind===0),...(plan?{autoIndex:index,cues:v11Cues(plan.narration,plan.sec)}:{})})
+ p.scenes.push({file,sec:plan?.sec||5,start:0,caption:'',video,zoom:!video&&(!!plan||p.kind===0),...(plan?{autoIndex:index,cues:v11Cues(plan.narration,plan.sec),...(p.pipeline&&!p.pipelineOutput?{pipeKey:p.pipeline.id}:{})}:{})})
 }
 document.addEventListener('input',e=>{
  const el=e.target,d=el.dataset
  if(d.model!=null){localStorage['model'+d.model]=el.value.trim();return}
+ if(busy)return
  if(d.key)p[d.key]=el.value
  else if(d.sc!=null){p.scenes[d.sc][d.prop]=d.prop==='caption'?el.value:Number(el.value);if(['caption','sec'].includes(d.prop))delete p.scenes[d.sc].cues}
  else return
@@ -130,6 +132,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',e=>{
  let el=e.target
+ if(busy)return
  if(el.type==='file'&&el.files.length){
  if(el.id==='restore')return restore(el.files[0])
  if(el.id==='media')Array.from(el.files).forEach(add)
@@ -158,6 +161,7 @@ document.addEventListener('click',async e=>{
  if(a==='save'){try{p.date=Date.now();await store();toast(saved())}catch(e){toast(e.message)}return}
  if(a==='tab'){tab=n;return change('edit')}
  if(a==='close')return
+ if(a==='pipeline')return pipeAction()
  if(a.startsWith('v11'))return v11Action(a)
  if(a==='captions')return autoCaptions()
  if(a==='share')return shareClip()
@@ -195,3 +199,4 @@ async function init(){
  req.onerror=()=>toast(error())
 }
 init()
+

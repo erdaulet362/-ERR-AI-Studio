@@ -115,7 +115,8 @@ async function job(n,preview=false){
 }
 function add(file){
  if(p.scenes.length>=12)return toast(t('Максимум 12 сцен','Ең көбі 12 кадр'))
- p.scenes.push({file,sec:5,start:0,caption:'',video:file.type.startsWith('video'),zoom:p.kind===0})
+ const index=p.scenes.length,plan=p.autoPlan?.[index],video=file.type.startsWith('video')
+ p.scenes.push({file,sec:plan?.sec||5,start:0,caption:'',video,zoom:!video&&(!!plan||p.kind===0),...(plan?{autoIndex:index,cues:v11Cues(plan.narration,plan.sec)}:{})})
 }
 document.addEventListener('input',e=>{
  const el=e.target,d=el.dataset

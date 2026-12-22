@@ -9,7 +9,7 @@ The V10 Gemini chat model and existing projects remain unchanged. The editor now
   is not a promise of account quota. KK, RU, EN, four prebuilt voices.
 - Parse existing three-scene Gemini scripts (SCENE/DURATION/VISUAL/NARRATION);
   prepare a storyboard without replacing existing media; generate each image
-  in order; voice each scene and pad to its timeline duration; animate stills;
+  in order or generate all remaining images sequentially with the documented cooldown; voice each scene and pad to its timeline duration; animate stills;
   estimate subtitle timing from the individual scene audio; preview/export MP4.
   These are animated stills, not a true text-to-video diffusion model.
 - 720p option recommended for Render Free. Existing 1080p/2160p are retained.

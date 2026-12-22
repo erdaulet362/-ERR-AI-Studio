@@ -20,7 +20,7 @@ function v11Panel(){
  (!plan.length?btn('v11plan',v11msg('Сценарийден кадр жоспарын жасау','Подготовить раскадровку','Prepare storyboard'),'chip'):
  plan.map((s,k)=>'<p><b>'+String(k+1)+'. '+s.sec+' s</b> · '+esc(s.visual)+'<br>'+esc(s.narration)+'</p>').join('')+
  '<p>'+p.scenes.length+' / '+plan.length+' · Sana Classic (46 s)</p>'+
- (p.scenes.length<plan.length?btn('v11next',v11msg('Келесі AI кадрды жасау','Создать следующий AI кадр','Generate next AI still'),'primary'):
+ (p.scenes.length<plan.length?btn('v11next',v11msg('Келесі AI кадрды жасау','Создать следующий AI кадр','Generate next AI still'),'chip')+btn('v11all',v11msg('Қалған кадрларды автоматты жасау','Создать оставшиеся кадры автоматически','Generate remaining stills automatically'),'primary'):
  btn('v11voice',v11msg('Барлық кадрды дыбыстау және субтитр','Озвучить кадры и создать субтитры','Voice scenes and create subtitles'),'primary')+
  btn('tab:3',v11msg('Монтаж және MP4','Монтаж и MP4','Montage and MP4'),'chip')))+
  '</details>'
@@ -73,7 +73,22 @@ async function v11Action(a){
  if(a==='v11voice'&&p.audio&&!confirm(v11msg('Бұрынғы дыбысты ауыстыру?','Заменить текущую озвучку?','Replace current narration?')))return
  busy=true;modal('V11 · '+v11msg('Өңдеу','Обработка','Processing'),'<p id="v11status"></p><progress></progress>')
  try{
-  if(a==='v11image'||a==='v11next'){
+  if(a==='v11all'){
+   if(p.scenes.some((s,i)=>s.autoIndex!==i))throw Error('Storyboard mismatch')
+   let lastStart=0
+   while(p.scenes.length<p.autoPlan.length){
+    const index=p.scenes.length,s=p.autoPlan[index]
+    const wait=Math.max(0,46000-(Date.now()-lastStart))
+    if(wait){$('#v11status').textContent=v11msg('Sana шектеуін күту: 46 секунд','Ожидание лимита Sana: 46 секунд','Waiting for Sana limit: 46 seconds');await new Promise(ok=>setTimeout(ok,wait))}
+    $('#v11status').textContent=(index+1)+' / '+p.autoPlan.length
+    lastStart=Date.now()
+    const blob=await v11Request('/api/free-image',{text:s.visual,ratio:p.ratio})
+    add(new File([blob],'sana.png',{type:'image/png'}))
+    Object.assign(p.scenes.at(-1),{sec:s.sec,zoom:true,autoIndex:index,cues:v11Cues(s.narration,s.sec)})
+    await save()
+   }
+   tab=1
+  }else if(a==='v11image'||a==='v11next'){
    const index=p.scenes.length,s=p.autoPlan?.[index],text=a==='v11next'?s?.visual:p.prompt
    if(!text?.trim())throw Error(missing())
    if(p.scenes.length>=12)throw Error('12 scenes max')
@@ -98,6 +113,6 @@ async function v11Action(a){
    p.scenes.forEach((s,i)=>Object.assign(s,{sec:secs[i],caption:'',cues:cues[i]}));tab=3
   }
   refresh()
- }catch(e){toast(e.message)}
+ }catch(e){draw();toast(e.message)}
  finally{busy=false;dialog.close()}
 }

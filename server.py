@@ -14,6 +14,7 @@ from security import authorized
 from roles import ROLES
 import jobs
 import free_media
+from guest_studio import PUBLIC as GUEST_PUBLIC, routes as guest_routes
 app.include_router(jobs.api)
 from developer_agent import api as developer_api, cloud_review
 app.include_router(developer_api)
@@ -29,28 +30,30 @@ def production_slot():
  except OSError:raise HTTPException(503,'resource_lock') from None
  finally:lock.release()
 
+app.include_router(guest_routes(lambda: router,production_slot))
+
 def caps(refresh=False):
  status=router.status(refresh)
  return dict(free_media={'image':'Sana Classic','tts':free_media.enabled_tts(router,status),'tts_model':free_media.TTS_MODEL},roles=list(ROLES),developer=cloud_review() or (os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER')),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**status,video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
 @app.middleware('http')
 async def guard(req:Request,call_next):
- if not (req.method == 'GET' and req.url.path == '/healthz') and not authorized(req.headers.get("authorization","")):
-  return Response(status_code=401,headers={'X-Studio-Version':'13.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
- if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer')) else 48000)):
+ if not ((req.method == 'GET' and req.url.path == '/healthz') or (req.method,req.url.path) in GUEST_PUBLIC) and not authorized(req.headers.get("authorization","")):
+  return Response(status_code=401,headers={'X-Studio-Version':'14.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
+ if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer','/guest/api/','/api/guest/')) else 48000)):
   return Response(status_code=413)
  r=await call_next(req)
- r.headers['X-Studio-Version']='13.0'
+ r.headers['X-Studio-Version']='14.0'
  r.headers['X-Frame-Options']='DENY'
  r.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
  r.headers['X-Content-Type-Options']='nosniff'
  r.headers['Referrer-Policy']='no-referrer'
  r.headers['Content-Security-Policy']="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
- if req.url.path == '/healthz' or req.url.path.startswith(('/api/','/jobs','/developer')):r.headers['Cache-Control']='no-store'
+ if req.url.path == '/healthz' or req.url.path.startswith(('/api/','/jobs','/developer','/guest')):r.headers['Cache-Control']='no-store'
  return r
 @app.get('/api/status')
 def status(refresh:bool=False):return caps(refresh)
 @app.get('/healthz')
-def healthz():return {'status':'ok','version':'13.0'}
+def healthz():return {'status':'ok','version':'14.0'}
 @app.get('/api/router/status')
 def router_status(refresh:bool=False):
  s=router.status(refresh)

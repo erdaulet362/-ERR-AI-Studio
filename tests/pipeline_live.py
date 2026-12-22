@@ -1,4 +1,4 @@
-"""One explicit free-tier production smoke test of an already deployed V13.
+"""One explicit free-tier production smoke test of an already deployed V13/V14.
 No provider secrets, no project writes, no retries, no logs containing credentials.
 Run only after verifying the Google project uses Free Tier with billing disabled.
 """
@@ -36,7 +36,7 @@ def main():
                 raise RuntimeError(f'{stage} HTTP {response.status_code}')
             return response
         health=checked(c.get('/healthz'),'health').json()
-        if health.get('version')!='13.0':raise RuntimeError('Expected version 13.0')
+        if health.get('version') not in ('13.0','14.0'):raise RuntimeError('Expected version 13.0 or 14.0')
         status=checked(c.get('/api/status',params={'refresh':'true'}),'model catalog').json()
         chat='gemini-3.5-flash-lite'
         if chat not in status.get('models',[[]])[0] or not status.get('free_media',{}).get('tts') or not status.get('video'):
@@ -64,7 +64,7 @@ def main():
             assert (video['width'],video['height'])==(720,1280) and sound['codec_name']=='aac'
             assert abs(float(video['duration'])-seconds)<.2
             subprocess.run(['ffmpeg','-v','error','-xerror','-threads','1','-i',f,'-f','null','-'],check=True,timeout=60)
-        print(f'VERIFIED V13, chat, image, KK TTS, subtitles, 720p MP4 ({seconds}s), full decode')
+        print(f'VERIFIED Studio, chat, image, KK TTS, subtitles, 720p MP4 ({seconds}s), full decode')
 if __name__=='__main__':
     try: main()
     except (httpx.HTTPError,RuntimeError,AssertionError,ValueError,KeyError,OSError,wave.Error) as e:

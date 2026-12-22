@@ -30,7 +30,7 @@ class GeminiTest(unittest.TestCase):
   with patch.dict(os.environ,{'RENDER':'true','STUDIO_PASSWORD':'test-only'}):
    client=TestClient(app)
    self.assertEqual(client.get('/healthz').status_code,200)
-   self.assertEqual(client.get('/healthz').json(),{'status':'ok','version':'13.0'})
+   self.assertEqual(client.get('/healthz').json(),{'status':'ok','version':'14.0'})
    self.assertEqual(client.get('/').status_code,401)
    self.assertEqual(client.get('/api/status').status_code,401)
 

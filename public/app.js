@@ -40,7 +40,7 @@ const model=x=>{
  return ''
 }
 function settings(){
- return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p class="provider-badge">'+esc((cap.provider||'local').toUpperCase())+' · '+state(cap.remote||cap.local)+'</p><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>Sana Classic · '+(cap.free_media?.image?'API · rate limited':state(false))+'<br>Gemini 3.8 Flash-Lite TTS · '+state(cap.free_media?.tts)+'<br>FFmpeg MP4 · '+state(cap.video)+'</p>'+catalog()+'<a href="https://github.com/lov0u/freellmapi#readme" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div><p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
+ return '<section class="narrow"><h2>'+t('Настройки','Баптаулар')+'</h2><div class="panel"><h3>'+t('Язык интерфейса','Интерфейс тілі')+'</h3>'+languages()+'</div><div class="panel"><h3>'+t('Модели AI','AI модельдері')+'</h3><p class="provider-badge">'+esc((cap.provider||'local').toUpperCase())+' · '+state(cap.remote||cap.local)+'</p><p>Qwen3 1.7B · '+state(cap.local)+'<br>Piper · ISSAI KazakhTTS · '+state(cap.piper)+'<br>Sana Classic · '+(cap.free_media?.image?'API · rate limited':state(false))+'<br>Gemini 3.8 Flash-Lite TTS · '+state(cap.free_media?.tts)+'<br>FFmpeg MP4 · '+state(cap.video)+'</p>'+catalog()+'<a href="https://github.com/lov0u/freellmapi#readme" target="_blank" rel="noreferrer">'+t('Документация','Құжаттама')+' ↗</a></div>'+guestAdminPanel()+'<p>ISSAI KazakhTTS · CC BY 4.0 · <a href="https://github.com/IS2AI/Kazakh_TTS">IS2AI</a></p></section>'
 }
 const state=v=>v?t('доступно','қолжетімді'):t('нет подключения','қосылмаған')
 const languages=()=>'<div class="row">'+btn('ru','Русский '+(!kk&&!en?i('check'):''),'chip')+btn('kk','Қазақша '+(kk?i('check'):''),'chip')+btn('en','English '+(en?i('check'):''),'chip')+'</div>'
@@ -161,6 +161,7 @@ document.addEventListener('click',async e=>{
  if(a==='save'){try{p.date=Date.now();await store();toast(saved())}catch(e){toast(e.message)}return}
  if(a==='tab'){tab=n;return change('edit')}
  if(a==='close')return
+ if(a.startsWith('guestAdmin'))return guestAdminAction(a)
  if(a==='pipeline')return pipeAction()
  if(a.startsWith('v11'))return v11Action(a)
  if(a==='captions')return autoCaptions()

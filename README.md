@@ -4,6 +4,10 @@
 
 # ERR AI Studio · V9.1
 
+## V10 Codex update
+
+Gemini OpenAI-compatible routing, stronger three-scene script/storyboard prompts, provider status in the UI, refreshed visual design, Render Docker deployment, `/healthz`, FFmpeg MP4 export and Gemini regression/live checks are included. See [DEPLOY_RENDER.md](DEPLOY_RENDER.md). Google Veo is not bundled: the included video workflow creates MP4 from the user's images/video, narration, music and subtitles without pretending the text API is a video model.
+
 В Safari откройте студию → Настройки → Обновить модели → выберите проверенный ID → Сценарий → Создать текст. Для мультфильма нажмите «Мультфильм» → «Көлдегі жұлдыз». Готовый пример находится в /star.html. Для очереди необходимы FFmpeg с ffprobe, DejaVu Sans Bold, Piper и голос ISSAI. Внешний чат работает отдельно от локальных весов.
 
 Настройка Render описана в [PROVIDERS.md](PROVIDERS.md) и [SECURITY.md](SECURITY.md). Сохраните существующие значения STUDIO_PASSWORD, PORT и команду запуска. Шаблон .env.example не загружается автоматически. Для запуска через python3 server.py на Render требуется STUDIO_HOST=0.0.0.0 и STUDIO_PASSWORD. Маркер сборки X-Studio-Version равен 9.1 даже при ответе 401. Установка зависимостей и моделей ниже относится к локальной полной сборке.

@@ -152,7 +152,7 @@ async def lifespan(app):
             # No inference or provider content in deployment logs.
             status=router.status()
             print('Studio catalog check',status['reason'] or 'ok',
-                  'discovered',status['discovered'],'approved_chat',len(status['models'][0]),flush=True)
+                  'discovered',status['discovered'],'approved_chat',len(status['models'][0]),'tts_candidate',free_media.enabled_tts(router,status),flush=True)
         threading.Thread(target=check_catalog,daemon=True).start()
         # One bounded verification per fresh filesystem, no paid provider calls.
         if not Path('data/.media-checked-92').exists():

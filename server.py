@@ -26,7 +26,7 @@ def caps(refresh=False):
 async def guard(req:Request,call_next):
  if not (req.method == 'GET' and req.url.path == '/healthz') and not req.url.path.startswith('/api/office/') and not authorized(req.headers.get("authorization","")):
   return Response(status_code=401,headers={'X-Studio-Version':'11.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
- if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/api/office/','/jobs','/developer')) else 48000)):
+ if req.method in ('POST','PUT','PATCH','DELETE') and (not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(48000 if req.url.path.startswith('/api/office/') else 105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer')) else 48000) or (not req.url.path.startswith('/api/office/') and req.headers.get('x-studio')!='1')):
   return Response(status_code=413)
  r=await call_next(req)
  r.headers['X-Studio-Version']='11.0'

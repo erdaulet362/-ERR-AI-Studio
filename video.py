@@ -38,12 +38,14 @@ def build(form,path):
  files=form.getlist('scene')
  if not 1<=len(files)==len(scenes)<=12:raise ValueError()
  if sum(v.size for _,v in form.multi_items() if hasattr(v,'size'))>95000000:raise ValueError()
+ if sum(len(s.get('cues') or []) for s in scenes)>60:raise ValueError('Too many timed subtitles')
  seconds=[int(s['sec']) for s in scenes]
  total=sum(seconds)
  if min(seconds)<1 or max(seconds)>120 or total>300:raise ValueError()
  preview=cfg.get('preview')
  w,h=(360,640) if preview else (1080,1920)
- if cfg.get('resolution','1080p') not in ('1080p','2160p'):raise ValueError('Invalid resolution')
+ if cfg.get('resolution','1080p') not in ('720p','1080p','2160p'):raise ValueError('Invalid resolution')
+ if not preview and cfg.get('resolution')=='720p':w,h=720,1280
  if not preview and cfg.get('resolution')=='2160p':w,h=2160,3840
  if cfg['ratio']=='16:9':w,h=h,w
  fps=int(cfg.get('fps',24))
@@ -86,7 +88,21 @@ def build(form,path):
    vf=f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={sec*fps}:s={w}x{h}:fps={fps}"
   filters.append(f'[{src}:v]{vf},setsar=1,setpts=PTS-STARTPTS,format=yuv420p[m{k}]')
   caption=s.get('caption','').strip()[:120]
-  if caption:
+  cues=s.get('cues') or []
+  if cues and not caption:
+   if not isinstance(cues,list) or len(cues)>40:raise ValueError('cues')
+   current=f'm{k}'
+   for j,cue in enumerate(cues):
+    a,b=float(cue['start']),float(cue['end'])
+    if not 0<=a<b<=sec or not isinstance(cue['text'],str) or len(cue['text'])>120:raise ValueError('cue')
+    sub=f'cap{k}_{j}.png'
+    subtitle(cue['text'],w,h,path/sub)
+    ci=inp([],sub)
+    output=f'cue{k}_{j}'
+    filters.append(f"[{current}][{ci}:v]overlay=0:0:enable='gte(t,{a})*lt(t,{b})'[{output}]")
+    current=output
+   filters.append(f'[{current}]null[v{k}]')
+  elif caption:
    sub=f'cap{k}.png'
    subtitle(caption,w,h,path/sub)
    ci=inp([],sub)

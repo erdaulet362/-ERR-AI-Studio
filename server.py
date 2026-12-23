@@ -11,21 +11,23 @@ from free_router import router
 from security import authorized
 from roles import ROLES
 import jobs
+import free_media
 app.include_router(jobs.api)
 from developer_agent import api as developer_api, cloud_review
 app.include_router(developer_api)
 
 lock=threading.Lock()
 def caps(refresh=False):
- return dict(roles=list(ROLES),developer=cloud_review() or (os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER')),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**router.status(refresh),video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
+ status=router.status(refresh)
+ return dict(free_media={'image':'Sana Classic','tts':free_media.enabled_tts(router,status),'tts_model':free_media.TTS_MODEL},roles=list(ROLES),developer=cloud_review() or (os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER')),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**status,video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
 @app.middleware('http')
 async def guard(req:Request,call_next):
  if not (req.method == 'GET' and req.url.path == '/healthz') and not authorized(req.headers.get("authorization","")):
-  return Response(status_code=401,headers={'X-Studio-Version':'10.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
- if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/jobs','/developer')) else 48000)):
+  return Response(status_code=401,headers={'X-Studio-Version':'11.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
+ if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer')) else 48000)):
   return Response(status_code=413)
  r=await call_next(req)
- r.headers['X-Studio-Version']='10.0'
+ r.headers['X-Studio-Version']='11.0'
  r.headers['X-Frame-Options']='DENY'
  r.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
  r.headers['X-Content-Type-Options']='nosniff'
@@ -36,7 +38,7 @@ async def guard(req:Request,call_next):
 @app.get('/api/status')
 def status(refresh:bool=False):return caps(refresh)
 @app.get('/healthz')
-def healthz():return {'status':'ok','version':'10.0'}
+def healthz():return {'status':'ok','version':'11.0'}
 @app.get('/api/router/status')
 def router_status(refresh:bool=False):
  s=router.status(refresh)
@@ -57,6 +59,22 @@ class Job(BaseModel):
  speaker:int=Field(default=3,ge=0,le=5)
  voice:str=Field(default='',max_length=100)
 gateway=router.request
+class FreeImage(BaseModel):
+ text:str=Field(min_length=1,max_length=1200)
+ ratio:str=Field(default='16:9',pattern='^(16:9|9:16|1:1)$')
+class FreeSpeech(BaseModel):
+ text:str=Field(min_length=1,max_length=2000)
+ voice:str=Field(default='Kore',max_length=20)
+ free_tier:bool=False
+@app.post('/api/free-image')
+def free_image(j:FreeImage):
+ return Response(free_media.image(j.text,j.ratio),media_type='image/png')
+@app.post('/api/free-speech')
+def free_speech(j:FreeSpeech):
+ if not j.free_tier:raise HTTPException(403,'confirm_free_tier')
+ if not lock.acquire(False):raise HTTPException(429,'busy')
+ try:return Response(free_media.speech(router,j.text,j.voice),media_type='audio/wav')
+ finally:lock.release()
 @app.post('/api/{task}')
 def run(task:str,j:Job):
  if not lock.acquire(False):raise HTTPException(429)
@@ -134,7 +152,7 @@ async def lifespan(app):
             # No inference or provider content in deployment logs.
             status=router.status()
             print('Studio catalog check',status['reason'] or 'ok',
-                  'discovered',status['discovered'],'approved_chat',len(status['models'][0]),flush=True)
+                  'discovered',status['discovered'],'approved_chat',len(status['models'][0]),'tts_candidate',free_media.enabled_tts(router,status),flush=True)
         threading.Thread(target=check_catalog,daemon=True).start()
         # One bounded verification per fresh filesystem, no paid provider calls.
         if not Path('data/.media-checked-92').exists():

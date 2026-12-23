@@ -3,7 +3,7 @@ import json, os, secrets, sqlite3, threading, time, uuid
 from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Literal
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, model_validator
 
@@ -61,11 +61,11 @@ def worker_enabled():
     return os.environ.get('ERR_OFFICE_CONNECTOR_WORKER')=='1' and bool(configured_token())
 
 @api.get('/status')
-def connector_status(_:None=require_token):
+def connector_status(_:None=Depends(require_token)):
     return {'enabled':True,'mode':'worker' if worker_enabled() else 'intake_only','publishing':False,'max_active':4}
 
 @api.post('/jobs',status_code=202)
-def create_job(job:VideoJob,_:None=require_token):
+def create_job(job:VideoJob,_:None=Depends(require_token)):
     now=int(time.time()); ident=uuid.uuid4().hex
     with db() as c:
         active=c.execute("select count(*) from office_jobs where status in ('accepted','running')").fetchone()[0]
@@ -78,14 +78,14 @@ def valid_id(ident):
     return len(ident)==32 and all(c in '0123456789abcdef' for c in ident)
 
 @api.get('/jobs/{ident}')
-def get_job(ident:str,_:None=require_token):
+def get_job(ident:str,_:None=Depends(require_token)):
     if not valid_id(ident): raise HTTPException(404)
     with db() as c: row=c.execute('select id,created,updated,status,project,message from office_jobs where id=?',(ident,)).fetchone()
     if not row: raise HTTPException(404)
     return dict(row)
 
 @api.post('/jobs/{ident}/cancel')
-def cancel_job(ident:str,_:None=require_token):
+def cancel_job(ident:str,_:None=Depends(require_token)):
     if not valid_id(ident): raise HTTPException(404)
     with db() as c:
         row=c.execute('select status from office_jobs where id=?',(ident,)).fetchone()
@@ -95,7 +95,7 @@ def cancel_job(ident:str,_:None=require_token):
     return {'id':ident,'status':'cancelled'}
 
 @api.get('/jobs/{ident}/result/{name}')
-def result_file(ident:str,name:str,_:None=require_token):
+def result_file(ident:str,name:str,_:None=Depends(require_token)):
     if not valid_id(ident) or name not in ('video.mp4','subtitles.srt','subtitles.vtt','manifest.json'):
         raise HTTPException(404)
     with db() as c: row=c.execute('select status from office_jobs where id=?',(ident,)).fetchone()

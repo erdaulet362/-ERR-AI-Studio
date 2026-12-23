@@ -14,8 +14,10 @@ from security import authorized
 from roles import ROLES
 import jobs
 import free_media
+import office_connector
 from guest_studio import PUBLIC as GUEST_PUBLIC, routes as guest_routes
 app.include_router(jobs.api)
+app.include_router(office_connector.api)
 from developer_agent import api as developer_api, cloud_review
 app.include_router(developer_api)
 
@@ -37,9 +39,9 @@ def caps(refresh=False):
  return dict(free_media={'image':'Sana Classic','tts':free_media.enabled_tts(router,status),'tts_model':free_media.TTS_MODEL},roles=list(ROLES),developer=cloud_review() or (os.getenv('STUDIO_DEVELOPER')=='1' and not os.getenv('RENDER')),animation=jobs.available(),local=Path('models/qwen.gguf').exists() and Path('models/qwen.gguf').stat().st_size==1282439584 and bool(shutil.which('node')),piper=all(Path('models/kk_KZ-issai-high.onnx'+ext).is_file() for ext in ('','.json')),**status,video=bool(shutil.which('ffmpeg') and shutil.which('ffprobe')))
 @app.middleware('http')
 async def guard(req:Request,call_next):
- if not ((req.method == 'GET' and req.url.path == '/healthz') or (req.method,req.url.path) in GUEST_PUBLIC) and not authorized(req.headers.get("authorization","")):
+ if not ((req.method == 'GET' and req.url.path == '/healthz') or (req.method,req.url.path) in GUEST_PUBLIC or req.url.path.startswith('/api/office/')) and not authorized(req.headers.get("authorization","")):
   return Response(status_code=401,headers={'X-Studio-Version':'14.0',"WWW-Authenticate":'Basic realm="ERR Studio", charset="UTF-8"'})
- if req.method in ('POST','PUT','PATCH','DELETE') and (req.headers.get('x-studio')!='1' or not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer','/guest/api/','/api/guest/')) else 48000)):
+ if req.method in ('POST','PUT','PATCH','DELETE') and (not req.headers.get('content-length','').isdigit() or int(req.headers['content-length'])>(48000 if req.url.path.startswith('/api/office/') else 105000000 if not req.url.path.startswith(('/api/script','/api/image','/api/speech','/api/free-','/jobs','/developer','/guest/api/','/api/guest/')) else 48000) or (not req.url.path.startswith('/api/office/') and req.headers.get('x-studio')!='1')):
   return Response(status_code=413)
  r=await call_next(req)
  r.headers['X-Studio-Version']='14.0'
@@ -171,10 +173,12 @@ async def lifespan(app):
             from render_check import verify
             threading.Thread(target=verify,args=(app,),daemon=True).start()
     start_worker()
+    office_connector.start()
     try:
         yield
     finally:
         stop_worker.set()
+        office_connector.stop_worker.set()
 
 app.router.lifespan_context = lifespan
 from planning import api as planning_api

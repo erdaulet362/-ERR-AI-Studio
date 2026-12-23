@@ -161,10 +161,12 @@ async def lifespan(app):
             from render_check import verify
             threading.Thread(target=verify,args=(app,),daemon=True).start()
     start_worker()
+    office_connector.start()
     try:
         yield
     finally:
         stop_worker.set()
+        office_connector.stop_worker.set()
 
 app.router.lifespan_context = lifespan
 from planning import api as planning_api

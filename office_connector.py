@@ -104,9 +104,17 @@ def result_file(ident:str,name:str,_:None=Depends(require_token)):
     media={'video.mp4':'video/mp4','subtitles.srt':'application/x-subrip','subtitles.vtt':'text/vtt','manifest.json':'application/json'}[name]
     return FileResponse(path,media_type=media,headers={'Cache-Control':'private, no-store'})
 
-def process_one(processor=None):
+def production_processor(payload,folder,progress):
     from office_production import produce
-    processor=processor or produce
+    try:
+        from shared_core.studio_slot import studio_slot
+    except ImportError:
+        return produce(payload,folder,progress)
+    with studio_slot():
+        return produce(payload,folder,progress)
+
+def process_one(processor=None):
+    processor=processor or production_processor
     with db() as c:
         row=c.execute("select id,payload from office_jobs where status='accepted' order by created limit 1").fetchone()
         if not row: return False

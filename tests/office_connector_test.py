@@ -1,7 +1,8 @@
 import json, os, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 import office_connector as oc
 
 TOKEN='x'*32
@@ -11,6 +12,15 @@ JOB={'project':'Auto Empire','type':'video','language':'kk','ratio':'9:16','reso
      'publish':False}
 
 class ConnectorTests(unittest.TestCase):
+    def test_http_dependency_rejects_missing_and_bad_token(self):
+        app=FastAPI();app.include_router(oc.api);client=TestClient(app)
+        with tempfile.TemporaryDirectory() as d,patch.multiple(oc,DB=Path(d)/'jobs.sqlite3',RESULTS=Path(d)/'results'),patch.dict(os.environ,{'ERR_OFFICE_CONNECTOR_TOKEN':TOKEN},clear=True):
+            self.assertEqual(client.get('/api/office/status').status_code,403)
+            self.assertEqual(client.get('/api/office/status',headers={'X-ERR-Office-Token':'bad'}).status_code,403)
+            self.assertEqual(client.get('/api/office/status',headers={'X-ERR-Office-Token':TOKEN}).status_code,200)
+            made=client.post('/api/office/jobs',headers={'X-ERR-Office-Token':TOKEN},json=JOB)
+            self.assertEqual(made.status_code,202)
+
     def test_disabled_and_token(self):
         with patch.dict(os.environ,{},clear=True):
             with self.assertRaises(HTTPException) as e: oc.require_token('')

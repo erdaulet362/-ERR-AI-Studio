@@ -1,0 +1,31 @@
+name: Source checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check tracked Python syntax
+        run: |
+          python - <<'PY'
+          import ast, pathlib, subprocess
+          paths = subprocess.check_output(['git', 'ls-files', '-z', '--', '*.py']).split(b'\0')
+          for path in filter(None, paths):
+              p = pathlib.Path(path.decode())
+              ast.parse(p.read_bytes(), filename=str(p))
+          PY
+      - name: Check frontend JavaScript syntax
+        run: |
+          for file in public/app.js public/workspace.js public/studio.js; do
+            if [ -f "$file" ]; then node --check "$file"; fi
+          done
